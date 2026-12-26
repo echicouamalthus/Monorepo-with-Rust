@@ -1,0 +1,9 @@
+{
+    "name": "@app/contracts",
+    "private": true,
+    "type": "module",
+    "description": "Types partagés front ↔ back, générés depuis Rust par `laravel contracts:export` (apps/backend).",
+    "exports": {
+        ".": "./src/index.ts"
+    }
+}

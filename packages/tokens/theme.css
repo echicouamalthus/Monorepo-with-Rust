@@ -1,0 +1,71 @@
+/*
+ * Jetons de design Nitro — source unique pour le web (Tailwind 4) et le mobile (Uniwind).
+ * Noms et valeurs : docs/04 §2, relevés dans Maquette.pen (page 00 · Tokens) le 2026-12-19.
+ * Thème sombre par défaut ; le clair surcharge les variables sous [data-theme="light"] (D-037).
+ */
+@theme {
+    /* Marque et accessibilité de l'accent (D-070) */
+    --color-brand: #ff1616;
+    --color-accent: #ff1616;
+    --color-accent-strong: #d40f0f; /* fond des boutons primaires, texte blanc : 5,42:1 */
+    --color-accent-text: #ff4d4d; /* texte rouge sur fond sombre : 6,12:1 */
+    --color-accent-soft: #ff161624;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces et texte */
+    --color-bg: #080808;
+    --color-surface: #161616;
+    --color-surface-raised: #222222;
+    --color-border: #2c2c2c;
+    --color-text-primary: #ffffff;
+    --color-text-muted: #9b9b9b; /* 6,51:1 sur surface */
+    --color-inverse: #ffffff;
+    --color-on-inverse: #080808;
+    --color-neutral-strong: #4e4e4e;
+    --color-neutral-soft: #d4d4d4;
+
+    /* États */
+    --color-success: #2bd67b;
+    --color-success-soft: #2bd67b1f;
+    --color-warning: #ffb547;
+    --color-warning-soft: #ffb5471f;
+    --color-danger: #ff4d4d;
+    --color-danger-soft: #ff4d4d1f;
+
+    /* Typographie */
+    --font-sans: 'Urbanist', ui-sans-serif, system-ui, sans-serif;
+
+    /* Rayons (docs/04 §2.3) */
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-card: 24px;
+    --radius-control: 12px;
+    --radius-pill: 9999px;
+}
+
+[data-theme='light'] {
+    --color-accent: #f01010;
+    --color-accent-text: #d40f0f; /* texte rouge sur fond clair : 5,42:1 */
+    --color-accent-soft: #f010101a;
+
+    --color-bg: #f1f1f1;
+    --color-surface: #ffffff;
+    --color-surface-raised: #ececec;
+    --color-border: #e2e2e2;
+    --color-text-primary: #080808;
+    --color-text-muted: #6a6a6a; /* 4,79:1 sur bg */
+    --color-inverse: #080808;
+    --color-on-inverse: #ffffff;
+    --color-neutral-strong: #bdbdbd;
+    --color-neutral-soft: #4e4e4e;
+
+    /* Foncées pour atteindre 4,5:1 en texte de 12 à 13 px : D-093 (success, warning), D-108 (danger) */
+    --color-success: #0a7a40;
+    --color-success-soft: #0a7a4014;
+    --color-warning: #9e5e00;
+    --color-warning-soft: #9e5e0014;
+    --color-danger: #d61919;
+    --color-danger-soft: #d6191914;
+
+    --color-overlay: #0b0b0f66;
+}

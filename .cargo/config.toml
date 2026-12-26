@@ -1,0 +1,5 @@
+[build]
+build-dir = "{cargo-cache-home}/build/laravel-rust"
+
+[alias]
+backend = "run -p backend --"

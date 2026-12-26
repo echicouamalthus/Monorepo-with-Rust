@@ -1,0 +1,20 @@
+{
+    "name": "nitro",
+    "private": true,
+    "description": "Monorepo Nitro : apps/backend (Laravel Rust + Vue), apps/mobile (Expo), packages partagés. Voir docs/.",
+    "workspaces": [
+        "apps/backend",
+        "packages/*"
+    ],
+    "scripts": {
+        "couverture": "bun scripts/couverture.ts",
+        "i18n": "bun scripts/i18n.ts",
+        "statiques": "bun scripts/statiques.ts",
+        "test:scripts": "bun test scripts",
+        "test:tokens": "bun test packages/tokens",
+        "test:ui": "bun run --cwd packages/ui test"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    }
+}

@@ -1,0 +1,3 @@
+/** Mise en forme du HTML d'un article (éditeur et lecture), sans plugin Tailwind. */
+export const proseClass =
+    'space-y-3 leading-relaxed [&_a]:text-accent-text [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:text-lg [&_h3]:font-semibold [&_hr]:my-6 [&_img]:my-4 [&_img]:max-h-96 [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-4 [&_ul]:list-disc [&_ul]:pl-6';

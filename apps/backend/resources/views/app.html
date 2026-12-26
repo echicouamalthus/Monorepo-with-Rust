@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="{{ page.props.locale | default("fr") }}" data-theme="{{ page.props.theme | default("dark") }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        {# "core/admin/home" → src/modules/core/ui/pages/admin/home.vue (voir resources/js/app.ts) #}
+        {% set module = page.component|split("/")|first %}
+        {% set page_path = "src/modules/" ~ module ~ "/ui/pages/" ~ page.component[module|length + 1:] %}
+
+        {{ vite("resources/js/app.ts", page_path ~ ".vue") }}
+        {{ inertia_head }}
+    </head>
+    <body class="antialiased">
+        {{ inertia }}
+    </body>
+</html>

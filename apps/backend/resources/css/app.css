@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+/* Le code Rust est exclu ; le front des modules (dossiers ui) reste analysé. */
+@source not '../../src/**/*.rs';
+@source '../../src/modules/*/ui';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}

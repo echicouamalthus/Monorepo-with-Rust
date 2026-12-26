@@ -1,0 +1,6 @@
+target/
+node_modules/
+.env
+*.sqlite
+storage/app/
+.DS_Store

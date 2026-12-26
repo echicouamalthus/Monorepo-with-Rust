@@ -1,0 +1,11 @@
+{
+    "name": "@app/i18n",
+    "private": true,
+    "type": "module",
+    "description": "Traductions FR/EN partagées par le web (vue-i18n) et le mobile (i18next). Clés `<module>.<objet>.<élément>` (docs/02 §5.4, D-036, D-064).",
+    "exports": {
+        ".": "./src/index.ts",
+        "./fr.json": "./src/fr.json",
+        "./en.json": "./src/en.json"
+    }
+}

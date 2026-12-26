@@ -1,0 +1,33 @@
+{#- Modèle commun des e-mails (maquette « Emails/… ») : titre 24 gras, paragraphes 15, bouton
+    rouge facultatif (rayon 12, 15 gras), remarque 13 grise, séparateur puis pied 12 gris.
+    Les textes arrivent traduits (`auth::mail`). -#}
+{% extends "mail.base" %}
+
+{% block content %}
+    <h1 style="margin: 0 0 20px; color: #080808; font-size: 24px; font-weight: 700; line-height: 1.25;">{{ title }}</h1>
+    {% for paragraph in paragraphs %}
+    <p style="margin: 0 0 20px; color: #080808; font-size: 15px; line-height: 1.5;">{{ paragraph }}</p>
+    {% endfor %}
+
+    {% if button %}
+    {%- if mail_text -%}
+    <p><a href="{{ button.url }}">{{ button.label }}</a></p>
+    {%- else -%}
+    <table cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 20px;">
+    <tr>
+    <td align="center" bgcolor="#f01010" style="border-radius: 12px; background-color: #f01010;">
+    <a href="{{ button.url }}" target="_blank" rel="noopener" style="display: inline-block; padding: 12px 24px; border-radius: 12px; color: #ffffff; font-size: 15px; font-weight: 700; line-height: 1.5; text-decoration: none;">{{ button.label }}</a>
+    </td>
+    </tr>
+    </table>
+    {%- endif -%}
+    {% endif %}
+
+    {% if note %}<p style="margin: 0 0 20px; color: #6a6a6a; font-size: 13px; line-height: 1.5;">{{ note }}{% if button %} {{ fallback }} <a href="{{ button.url }}" style="color: #6a6a6a; word-break: break-all;">{{ button.url }}</a>{% endif %}</p>{% endif %}
+{% endblock %}
+
+{% block subcopy %}
+    {% if footer %}<div style="padding-top: 20px; border-top: 1px solid #e2e2e2;">{{ footer }}</div>{% endif %}
+{% endblock %}
+
+{% block footer %}{{ legal }}{% endblock %}

@@ -1,0 +1,69 @@
+/* Feuille des pages Vue : jetons de la maquette (@app/tokens, D-064), police Urbanist. */
+@import 'tailwindcss';
+@import '@app/tokens/theme.css';
+@import '@fontsource/urbanist/400.css';
+@import '@fontsource/urbanist/500.css';
+@import '@fontsource/urbanist/600.css';
+
+@source not '../../src/**/*.rs';
+@source '../../src/modules/*/ui';
+@source '../../../../packages/ui/src';
+@source not '../../storage';
+@source not '../../target';
+
+@layer base {
+    html {
+        color-scheme: dark;
+        background-color: var(--color-bg);
+        color: var(--color-text-primary);
+    }
+
+    html[data-theme='light'] {
+        color-scheme: light;
+    }
+
+    /* Barres de défilement fines, invisibles au repos : `is-scrolling` est posée pendant le
+       défilement par autoHideScrollbars (@app/ui), sur la page comme sur une liste. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        transition: scrollbar-color 0.3s ease;
+    }
+
+    .is-scrolling {
+        scrollbar-color: var(--color-text-muted) transparent;
+    }
+
+    /* Safari ne connaît pas encore scrollbar-color. */
+    @supports not (scrollbar-color: auto) {
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track,
+        ::-webkit-scrollbar-thumb {
+            background: transparent;
+        }
+
+        .is-scrolling::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background: var(--color-text-muted);
+        }
+    }
+
+    /* Anneau de focus visible partout (04 §7). */
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition-duration: 0s !important;
+            animation-duration: 0s !important;
+        }
+    }
+}

@@ -1,0 +1,1137 @@
+Je vérifie d'abord ce qu'est exactement « Laravel Rust » aujourd'hui et je regarde le starter kit AdonisJS que tu cites.
+
+Oui : **Laravel for Rust** est le portage officiel de Laravel en Rust. Il est encore en bêta, et les versions avant 1.0 peuvent casser les API et la configuration. Il repose sur Axum et Tokio. Attention à ne pas le confondre avec `portside-labs/laravel-rust`. Ce dernier est un portage non officiel de Laravel vers Rust, avec sa propre commande `cargo artisan`. Tout ce qui suit vise la version officielle.
+
+Sur tes deux contraintes :
+
+- **Cargo au lieu du CLI.** Ça marche pour l'exécution. Quand le CLI `laravel` n'est pas installé, on lance les commandes de l'application via Cargo, par exemple `cargo run -- route:list`. Pour la création du projet, en revanche, la doc ne montre que `laravel new`. Je n'ai pas trouvé de commande de scaffolding 100 % Cargo. Le plus simple : utiliser le CLI une seule fois pour générer le squelette, puis tout piloter avec Cargo.
+- **S'inspirer du starter kit AdonisJS.** C'est possible. Ce kit gère le RBAC avec des capabilities typées et des rôles définis dans le code, appliqués par des policies. Ce modèle se transpose bien, parce que dans Laravel Rust on passe la méthode de la policy elle-même, donc une faute de frappe ou un mauvais type de modèle est détecté à la compilation.
+
+## Architecture du monorepo
+
+C'est la même logique que `apps/` + `packages/` chez Adonis, avec en plus un workspace Cargo :
+
+```
+todo-monorepo/
+├── Cargo.toml                 # workspace Cargo
+├── .cargo/config.toml         # alias cargo + cache partagé
+├── package.json               # workspace pnpm
+├── pnpm-workspace.yaml
+├── .npmrc
+├── apps/
+│   ├── api/                   # app Laravel Rust (lib "app")
+│   └── mobile/                # Expo / React Native
+├── crates/
+│   └── contracts/             # DTO + rôles/capabilities, dérivés specta::Type
+│       └── src/bin/export-types.rs
+└── packages/
+    └── api-client/            # TS : types générés par specta + client fetch
+```
+
+Le principe : `crates/contracts` est la source de vérité des formes JSON et des permissions. Specta en génère `packages/api-client/src/generated.ts`, que l'app mobile importe.
+
+### Workspace Cargo
+
+```toml
+# Cargo.toml (racine)
+[workspace]
+resolver = "3"
+members = ["apps/api", "crates/contracts"]
+
+# Les profils doivent vivre à la racine d'un workspace :
+# déplace ici ceux générés dans apps/api/Cargo.toml
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+```
+
+```toml
+# .cargo/config.toml (racine) — déplacé depuis apps/api
+[build]
+build-dir = "{cargo-cache-home}/build/laravel-rust"
+
+[alias]
+api   = "run -p todo-api --"
+types = "run -p contracts --bin export-types"
+```
+
+Usage, à lancer depuis `apps/api` pour que le `.env` soit trouvé :
+
+```bash
+cargo api                 # sert l'app (http://127.0.0.1:8000)
+cargo api migrate
+cargo api route:list
+cargo api make:migration create_todos_table
+cargo types               # régénère les types TS
+cargo test -p todo-api
+```
+
+### Création (une seule fois)
+
+```bash
+# Rust 1.99+ requis
+laravel new api --rust && mv api apps/api
+# dans apps/api/Cargo.toml : name = "todo-api" (garde [lib] name = "app")
+cd apps/api
+cargo add sha2 hex rand
+cargo add contracts --path ../../crates/contracts --features laravel
+```
+
+## 1. `crates/contracts` : types partagés + RBAC typé
+
+```toml
+# crates/contracts/Cargo.toml
+[package]
+name = "contracts"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+laravel = ["dep:laravel-rust"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+specta = { version = "2.0.0-rc", features = ["derive"] }
+specta-typescript = "0.0"
+laravel-rust = { version = "0.1", optional = true, default-features = false }
+```
+
+```rust
+// crates/contracts/src/lib.rs
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+// ---------- RBAC : rôles en code, capabilities typées ----------
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[cfg_attr(feature = "laravel", derive(laravel::prelude::Enum))]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Admin,
+    Member,
+    Viewer,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum Capability {
+    #[serde(rename = "todos.read")]       TodosRead,
+    #[serde(rename = "todos.write")]      TodosWrite,
+    #[serde(rename = "todos.read_all")]   TodosReadAll,
+    #[serde(rename = "todos.manage_all")] TodosManageAll,
+}
+
+impl Role {
+    pub fn capabilities(self) -> &'static [Capability] {
+        use Capability::*;
+        match self {
+            Role::Admin  => &[TodosRead, TodosWrite, TodosReadAll, TodosManageAll],
+            Role::Member => &[TodosRead, TodosWrite],
+            Role::Viewer => &[TodosRead],
+        }
+    }
+
+    pub fn can(self, cap: Capability) -> bool {
+        self.capabilities().contains(&cap)
+    }
+}
+
+// ---------- DTO (snake_case partout, entrées comme sorties) ----------
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct TodoDto {
+    pub id: i64,
+    pub user_id: i64,
+    pub title: String,
+    pub completed: bool,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct CreateTodoInput { pub title: String }
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct UpdateTodoInput {
+    #[specta(optional)] pub title: Option<String>,
+    #[specta(optional)] pub completed: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct LoginInput { pub email: String, pub password: String, pub device_name: String }
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct MeDto {
+    pub id: i64,
+    pub name: String,
+    pub email: String,
+    pub role: Role,
+    pub capabilities: Vec<Capability>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct LoginResponse { pub token: String, pub user: MeDto }
+```
+
+```rust
+// crates/contracts/src/bin/export-types.rs
+use specta::TypeCollection;
+use specta_typescript::{BigIntExportBehavior, Typescript};
+
+fn main() {
+    let types = TypeCollection::default()
+        .register::<contracts::Role>()
+        .register::<contracts::Capability>()
+        .register::<contracts::TodoDto>()
+        .register::<contracts::CreateTodoInput>()
+        .register::<contracts::UpdateTodoInput>()
+        .register::<contracts::LoginInput>()
+        .register::<contracts::LoginResponse>()
+        .register::<contracts::MeDto>();
+
+    let out = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/api-client/src/generated.ts");
+
+    Typescript::default()
+        .bigint(BigIntExportBehavior::Number) // i64 -> number (ids < 2^53)
+        .export_to(out, &types)
+        .expect("export specta");
+    println!("✔ types écrits dans {out}");
+}
+```
+
+> Specta 2 est encore en release candidate, et l'API de `TypeCollection` et `Typescript` a bougé entre les rc. Si ça ne compile pas, ajuste selon la doc de la version installée. Le `cfg_attr(... Enum)` permet de stocker `Role` directement en colonne. S'il pose problème, rabats-toi sur une colonne `String` avec un `Role::from_str`.
+
+## 2. `apps/api` : Laravel Rust
+
+### Migrations (`database/migrations/`)
+
+```rust
+// 2026_12_04_100000_add_role_to_users_table.rs
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .alter("users", |table| {
+            table.string("role").default("member"); // vérifie le nom `default` dans le guide Schema
+        })
+        .await
+}
+```
+
+```rust
+// 2026_12_04_100100_create_todos_table.rs
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("todos", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("title");
+            table.boolean("completed").default(false);
+            table.timestamps();
+            table.index(["user_id", "completed"]);
+        })
+        .await
+}
+```
+
+```rust
+// 2026_12_04_100200_create_api_tokens_table.rs
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("api_tokens", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("name");
+            table.string("token_hash").unique();
+            table.timestamp("last_used_at").nullable();
+            table.timestamps();
+        })
+        .await
+}
+```
+
+### Modèles (`src/models/`)
+
+```rust
+// src/models/user.rs — ajoute le champ role au User généré
+use contracts::{MeDto, Role};
+// ...
+#[model]
+#[derive(Authenticatable)]
+pub struct User {
+    pub id: i64,
+    pub name: String,
+    pub email: String,
+    #[default]
+    pub role: Role,
+    // ... champs générés (password, remember_token, timestamps)
+}
+
+impl User {
+    pub fn to_me(&self) -> MeDto {
+        MeDto {
+            id: self.id,
+            name: self.name.clone(),
+            email: self.email.clone(),
+            role: self.role,
+            capabilities: self.role.capabilities().to_vec(),
+        }
+    }
+}
+```
+
+```rust
+// src/models/todo.rs
+use contracts::{Capability, TodoDto};
+use laravel::auth::{Access, policy};
+use laravel::model::{BelongsTo, model};
+use laravel::time::Timestamp;
+
+use crate::models::User;
+
+#[model]
+pub struct Todo {
+    pub id: i64,
+    pub user_id: i64,
+    pub title: String,
+    #[default]
+    pub completed: bool,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub user: BelongsTo<User>,
+}
+
+impl Todo {
+    pub fn to_dto(&self) -> TodoDto {
+        TodoDto {
+            id: self.id,
+            user_id: self.user_id,
+            title: self.title.clone(),
+            completed: self.completed,
+            created_at: self.created_at.to_string(),
+            updated_at: self.updated_at.to_string(),
+        }
+    }
+}
+
+// ---------- Policy (RBAC) ----------
+pub struct TodoPolicy;
+
+#[policy]
+impl TodoPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.role.can(Capability::TodosRead)
+    }
+
+    pub fn view(user: &User, todo: &Todo) -> Access {
+        if user.role.can(Capability::TodosReadAll)
+            || (Self::owns(user, todo) && user.role.can(Capability::TodosRead))
+        {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found() // on ne révèle pas l'existence du todo
+        }
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.role.can(Capability::TodosWrite)
+    }
+
+    pub fn update(user: &User, todo: &Todo) -> Access {
+        Self::can_manage(user, todo)
+    }
+
+    pub fn delete(user: &User, todo: &Todo) -> Access {
+        Self::can_manage(user, todo)
+    }
+}
+
+impl TodoPolicy {
+    fn owns(user: &User, todo: &Todo) -> bool {
+        user.id == todo.user_id
+    }
+
+    fn can_manage(user: &User, todo: &Todo) -> Access {
+        if user.role.can(Capability::TodosManageAll)
+            || (Self::owns(user, todo) && user.role.can(Capability::TodosWrite))
+        {
+            Access::allow()
+        } else {
+            Access::deny("Vous ne pouvez pas modifier cette tâche.")
+        }
+    }
+}
+```
+
+```rust
+// src/models/api_token.rs
+use laravel::model::model;
+use laravel::time::Timestamp;
+
+#[model]
+pub struct ApiToken {
+    pub id: i64,
+    pub user_id: i64,
+    pub name: String,
+    #[serde(skip)]
+    pub token_hash: String,
+    pub last_used_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+```
+
+```rust
+// src/models/mod.rs
+mod api_token;
+mod todo;
+mod user;
+
+pub use api_token::ApiToken;
+pub use todo::{Todo, TodoPolicy};
+pub use user::{User, UserFactory};
+```
+
+### Auth par token pour le mobile
+
+Le mobile n'a pas de cookie de session. Pour les clients API comme les apps mobiles, on implémente `RequestGuard` sur un service ; sa méthode `user` inspecte la requête et renvoie l'utilisateur correspondant ou `None`. La doc recommande aussi de ne stocker qu'un hash du token.
+
+```rust
+// src/http/guards.rs  (déclare `pub mod guards;` dans src/http/mod.rs)
+use laravel::auth::RequestGuard;
+use laravel::container::singleton;
+use laravel::prelude::*;
+use sha2::{Digest, Sha256};
+
+use crate::models::{ApiToken, User};
+
+#[singleton]
+pub struct ApiTokens;
+
+pub fn hash_token(plain: &str) -> String {
+    hex::encode(Sha256::digest(plain.as_bytes()))
+}
+
+impl RequestGuard for ApiTokens {
+    type User = User;
+
+    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+        let Some(token) = request.bearer_token() else {
+            return Ok(None);
+        };
+        let Some(row) = ApiToken::first_where(ApiToken::token_hash.eq(hash_token(token))).await? else {
+            return Ok(None);
+        };
+        User::find(row.user_id).await
+    }
+}
+```
+
+### Handlers (`src/http/handlers/api/`)
+
+```rust
+// src/http/handlers/api/auth.rs
+use contracts::{LoginResponse, MeDto};
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::http::guards::hash_token;
+use crate::models::{ApiToken, User};
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct LoginRequest {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    email: String,
+    #[validate(required)]
+    password: Password,
+    #[validate(required, max_length(100))]
+    device_name: String,
+}
+
+pub async fn login(auth: Auth<User>, Valid(form): Valid<LoginRequest>) -> laravel::Result<Json<LoginResponse>> {
+    // `validate` vérifie les identifiants sans ouvrir de session
+    let Some(user) = auth.validate(&form.email, &form.password).await? else {
+        invalid!(email => "Identifiants invalides.");
+    };
+
+    let plain = hex::encode(rand::random::<[u8; 32]>());
+    create!(ApiToken {
+        user_id: user.id,
+        name: &form.device_name,
+        token_hash: hash_token(&plain),
+    })
+    .await?;
+
+    Ok(Json(LoginResponse { token: plain, user: user.to_me() }))
+}
+
+pub async fn me(user: Authenticated<User>) -> Json<MeDto> {
+    Json(user.to_me())
+}
+
+pub async fn logout(request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    if let Some(token) = request.bearer_token() {
+        ApiToken::query()
+            .filter(ApiToken::token_hash.eq(hash_token(token)))
+            .delete()
+            .await?;
+    }
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+```
+
+```rust
+// src/http/handlers/api/todos.rs
+use contracts::{Capability, TodoDto};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::Sometimes;
+
+use crate::models::{Todo, TodoPolicy, User};
+
+pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<TodoDto>>> {
+    user.authorize(TodoPolicy::view_any, ()).await?;
+
+    let mut query = Todo::query();
+    if !user.role.can(Capability::TodosReadAll) {
+        query = query.filter(Todo::user_id.eq(user.id));
+    }
+    let todos = query.latest(Todo::created_at).get().await?;
+
+    Ok(Json(todos.iter().map(Todo::to_dto).collect()))
+}
+
+#[laravel::input(fills = Todo)]
+#[validate(authorize(TodoPolicy::create))]
+pub struct StoreTodo {
+    #[validate(required, max_length(255))]
+    pub title: String,
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<StoreTodo>,
+) -> laravel::Result<Json<TodoDto>> {
+    let todo = create!(Todo { user: &user, ..input }).await?;
+    Ok(Json(todo.to_dto()))
+}
+
+pub async fn show(user: Authenticated<User>, todo: Todo) -> laravel::Result<Json<TodoDto>> {
+    user.authorize(TodoPolicy::view, &todo).await?;
+    Ok(Json(todo.to_dto()))
+}
+
+#[laravel::input(fills = Todo)]
+#[validate(authorize(TodoPolicy::update, route("todo")))]
+pub struct UpdateTodo {
+    #[validate(required, max_length(255))]
+    pub title: Sometimes<String>,
+    pub completed: Sometimes<bool>,
+}
+
+pub async fn update(mut todo: Todo, Valid(input): Valid<UpdateTodo>) -> laravel::Result<Json<TodoDto>> {
+    update!(todo { ..input }).await?; // PATCH : seuls les champs envoyés sont écrits
+    Ok(Json(todo.to_dto()))
+}
+
+pub async fn destroy(user: Authenticated<User>, todo: Todo) -> laravel::Result<Json<serde_json::Value>> {
+    user.authorize(TodoPolicy::delete, &todo).await?;
+    todo.delete().await?;
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}
+```
+
+### Routes (`src/routes/api.rs`, préfixe `/api` automatique)
+
+```rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::guards::ApiTokens;
+use crate::http::handlers::api::{auth, todos};
+
+pub fn routes(route: &mut Router) {
+    // garde la route /version générée si tu veux
+    route.post("/auth/login", auth::login);
+
+    route.middleware(Authenticate::via::<ApiTokens>()).group(|route| {
+        route.get("/me", auth::me);
+        route.post("/auth/logout", auth::logout);
+
+        route.get("/todos", todos::index);
+        route.post("/todos", todos::store);
+        route.get("/todos/{todo}", todos::show);
+        route.patch("/todos/{todo}", todos::update);
+        route.delete("/todos/{todo}", todos::destroy);
+    });
+}
+```
+
+### Un test RBAC (`tests/todos.rs`)
+
+```rust
+use app::models::User;
+use contracts::Role;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn a_viewer_cannot_create_todos(app: Application) -> laravel::Result<()> {
+    let viewer = create!(User {
+        name: "Vi", email: "viewer@test.ci", password: "password", role: Role::Viewer,
+    }).await?;
+
+    app.post("/api/todos")
+        .acting_as(&viewer)
+        .json(json!({ "title": "Interdit" }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+```
+
+Ajoute dans le seeder trois comptes (admin, member, viewer) avec `create!(User { ..., role: Role::Admin })`, etc., puis lance `cargo api db:seed`.
+
+## 3. `packages/api-client` : client TS typé
+
+```ts
+// packages/api-client/src/index.ts
+import type {
+  Capability, CreateTodoInput, LoginInput, LoginResponse, MeDto, TodoDto, UpdateTodoInput,
+} from "./generated";
+
+export * from "./generated";
+
+export class ApiError extends Error {
+  constructor(public status: number, public body: unknown) { super(`HTTP ${status}`); }
+}
+
+export function createApiClient(baseUrl: string, getToken: () => Promise<string | null>) {
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const token = await getToken();
+    const res = await fetch(`${baseUrl}/api${path}`, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init.headers,
+      },
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, body);
+    return body as T;
+  }
+
+  return {
+    login: (input: LoginInput) =>
+      request<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
+    me: () => request<MeDto>("/me"),
+    logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
+    todos: {
+      list: () => request<TodoDto[]>("/todos"),
+      create: (input: CreateTodoInput) =>
+        request<TodoDto>("/todos", { method: "POST", body: JSON.stringify(input) }),
+      update: (id: number, input: UpdateTodoInput) =>
+        request<TodoDto>(`/todos/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+      remove: (id: number) => request<{ deleted: boolean }>(`/todos/${id}`, { method: "DELETE" }),
+    },
+  };
+}
+
+export const can = (me: MeDto | undefined, cap: Capability) => !!me?.capabilities.includes(cap);
+```
+
+```json
+// packages/api-client/package.json
+{ "name": "@todo/api-client", "version": "0.0.0", "private": true, "main": "src/index.ts", "types": "src/index.ts" }
+```
+
+## 4. `apps/mobile` : Expo / React Native
+
+```bash
+pnpm create expo-app apps/mobile --template blank-typescript
+cd apps/mobile
+pnpm add @todo/api-client@workspace:* @tanstack/react-query expo-secure-store
+```
+
+```ts
+// apps/mobile/src/api.ts
+import * as SecureStore from "expo-secure-store";
+import { createApiClient } from "@todo/api-client";
+
+// iOS simulator : localhost. Android : `adb reverse tcp:8000 tcp:8000` puis localhost.
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+export const tokenStore = {
+  get: () => SecureStore.getItemAsync("token"),
+  set: (t: string) => SecureStore.setItemAsync("token", t),
+  clear: () => SecureStore.deleteItemAsync("token"),
+};
+export const api = createApiClient(API_URL, tokenStore.get);
+```
+
+```tsx
+// apps/mobile/src/TodosScreen.tsx
+import { useState } from "react";
+import { Button, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { can, type TodoDto } from "@todo/api-client";
+import { api } from "./api";
+
+export function TodosScreen() {
+  const qc = useQueryClient();
+  const [title, setTitle] = useState("");
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me });
+  const todos = useQuery({ queryKey: ["todos"], queryFn: api.todos.list });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["todos"] });
+
+  const create = useMutation({ mutationFn: api.todos.create, onSuccess: () => { setTitle(""); refresh(); } });
+  const toggle = useMutation({
+    mutationFn: (t: TodoDto) => api.todos.update(t.id, { completed: !t.completed }),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({ mutationFn: api.todos.remove, onSuccess: refresh });
+
+  const canWrite = can(me.data, "todos.write");
+
+  return (
+    <View style={{ flex: 1, padding: 16, gap: 12 }}>
+      <Text style={{ fontSize: 22, fontWeight: "600" }}>
+        Mes tâches {me.data ? `(${me.data.role})` : ""}
+      </Text>
+
+      {canWrite && (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <TextInput value={title} onChangeText={setTitle} placeholder="Nouvelle tâche"
+            style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8 }} />
+          <Button title="Ajouter" disabled={!title.trim()} onPress={() => create.mutate({ title })} />
+        </View>
+      )}
+
+      <FlatList
+        data={todos.data ?? []}
+        keyExtractor={(t) => String(t.id)}
+        refreshing={todos.isFetching}
+        onRefresh={refresh}
+        renderItem={({ item }) => (
+          <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 8 }}>
+            <Pressable style={{ flex: 1 }} disabled={!canWrite} onPress={() => toggle.mutate(item)}>
+              <Text style={{ textDecorationLine: item.completed ? "line-through" : "none" }}>
+                {item.title}
+              </Text>
+            </Pressable>
+            {canWrite && <Button title="Suppr." onPress={() => remove.mutate(item.id)} />}
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+```
+
+L'écran de login appelle `api.login({ email, password, device_name: "iphone" })`, puis `tokenStore.set(res.token)`. Masquer un bouton côté mobile ne protège rien en soi : c'est la policy côté serveur qui fait foi. Une app native n'envoie pas de requêtes cross-origin comme un navigateur, donc pas besoin de toucher au CORS.
+
+## 5. Glue JS du monorepo
+
+```yaml
+# pnpm-workspace.yaml
+packages: ["apps/mobile", "packages/*"]
+```
+
+```ini
+# .npmrc — Metro/Expo s'entend mieux avec un node_modules à plat
+node-linker=hoisted
+```
+
+```json
+// package.json (racine)
+{
+  "private": true,
+  "scripts": {
+    "types": "cargo types",
+    "api": "cd apps/api && cargo run",
+    "migrate": "cd apps/api && cargo run -- migrate",
+    "mobile": "pnpm --filter mobile start"
+  }
+}
+```
+
+Flux de travail type : tu modifies un DTO dans `contracts`, puis `pnpm types` (ou `cargo types`). TypeScript casse alors dans l'app mobile partout où la forme a changé, comme la compilation Rust casse côté API.
+
+## Ce que j'ai gardé du kit Adonis, et ce que j'ai laissé
+
+| Starter kit Adonis | Ici |
+|---|---|
+| Monorepo `apps/` + `packages/` | Idem, plus un workspace Cargo et `crates/contracts` |
+| Capabilities typées + rôles en code | Enums `Role` / `Capability` partagés Rust ↔ TS via specta |
+| Policies | `#[policy]` vérifiées à la compilation |
+| API tokens | `RequestGuard` + table `api_tokens` hashés |
+| Audit, jobs durables, SSE, i18n | Laissés de côté pour un test CRUD |
+
+La doc donne d'ailleurs la même consigne pour les rôles : l'application n'enregistre qu'un seul guard de session par type d'utilisateur ; pour des rôles comme administrateur, on stocke le rôle sur le modèle `User` et on le vérifie dans une policy. Si tu veux ensuite des rôles « institutionnels » créés depuis une page admin, comme dans le kit Adonis, l'étape suivante serait une table `roles` + `role_capabilities`, chargée dans une policy `async`.
+
+Un point honnête pour finir : le framework est sorti il y a quelques jours, et j'ai écrit ce code d'après la doc publique, sans pouvoir le compiler ici. Les signatures que j'ai déduites plutôt que lues sont `.default(...)` sur le schema builder, `route.patch` / `route.delete`, et le comportement de `auth.validate` hors session. Le squelette généré embarque la doc correspondant à ta version exacte : le script `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` affiche le chemin de la documentation installée pour ton `Cargo.lock`. C'est la référence à consulter au premier message d'erreur.
+
+Sources :
+- [Laravel Rust – Installation](https://laravel.com/rust/docs/installation)
+- [Laravel Rust – Development](https://laravel.com/rust/docs/development)
+- [Laravel Rust – Authorization](https://laravel.com/rust/docs/authorization)
+- [Laravel Rust – Authentication](https://laravel.com/rust/docs/authentication)
+- [Laravel Rust – Models](https://laravel.com/rust/docs/models)
+- [Laravel Rust – Migrations](https://laravel.com/rust/docs/migrations)
+- [filipebraida/adonisjs-starter-kit](https://github.com/filipebraida/adonisjs-starter-kit)
+- [portside-labs/laravel-rust (portage non officiel)](https://github.com/portside-labs/laravel-rust/blob/main/docs/README.md)
+
+
+----------------------------------------------- avec NitroUI -------------------------------------------------------------
+Oui, et on peut maintenant fixer la pile complète. Un point tranche le choix du style : **Uniwind ne fonctionne pas avec NitroUI**, parce qu'il convertit `className` en prop `style` de React Native et que NitroUI n'est pas React Native. Il faut donc **NitroWind**, qui compile `className` en props NitroUI (`layout`, `style` et props de `Text`).
+
+## La pile retenue
+
+| Couche | Choix | Rôle |
+|---|---|---|
+| Backend | Laravel Rust, piloté par `cargo` | API REST, auth par token, policies RBAC |
+| Contrats | `crates/contracts` + specta | Rôles, capabilities et DTO → TypeScript |
+| Client | `packages/api-client` | Client typé, `fetch` injectable |
+| Mobile | NitroUI + NitroWind | UI native, classes Tailwind |
+| Outillage JS | Bun workspaces | Imposé par NitroUI |
+
+Inspiration du starter kit AdonisJS : même découpage `apps/` + `packages/`, même RBAC à base de capabilities typées et de rôles définis en code, appliqués par des policies.
+
+## Arborescence finale
+
+```
+todo-monorepo/
+├── Cargo.toml                  # workspace Cargo (+ profils dev)
+├── .cargo/config.toml          # alias `cargo api` / `cargo types`
+├── package.json                # workspaces Bun
+├── apps/
+│   ├── api/                    # Laravel Rust (lib "app")
+│   └── mobile/                 # NitroUI + NitroWind
+├── crates/
+│   └── contracts/              # Role, Capability, DTO (specta::Type)
+│       └── src/bin/export-types.rs
+└── packages/
+    └── api-client/
+        └── src/{generated.ts, index.ts}
+```
+
+```json
+// package.json (racine)
+{
+  "private": true,
+  "workspaces": ["apps/mobile", "apps/mobile/Modules/*", "packages/*"],
+  "scripts": {
+    "types": "cargo types",
+    "api": "cd apps/api && cargo run",
+    "migrate": "cd apps/api && cargo run -- migrate",
+    "seed": "cd apps/api && cargo run -- db:seed",
+    "mobile": "cd apps/mobile && bun run start"
+  }
+}
+```
+
+La ligne `apps/mobile/Modules/*` vient d'une limite de Bun : il n'a pas de workspaces imbriqués, donc les `Modules/*` natifs d'une app doivent être listés dans les `workspaces` racine.
+
+## Commandes du quotidien (Cargo, pas le CLI `laravel`)
+
+```bash
+# Backend — depuis apps/api
+cargo api                    # serveur sur http://127.0.0.1:8000
+cargo api migrate
+cargo api db:seed
+cargo api route:list
+cargo test -p todo-api
+
+# Contrats → TypeScript — depuis n'importe où
+cargo types
+
+# Mobile — depuis apps/mobile
+bun run start                # puis i (iOS) ou a (Android)
+```
+
+Le CLI `laravel` ne sert qu'une fois, pour générer le squelette (`laravel new api --rust`). Ensuite, toutes les commandes de l'app passent par `cargo run -- <commande>`.
+
+## Backend et contrats : inchangés
+
+Toute la partie Rust de ma première réponse reste valable telle quelle :
+
+- `Cargo.toml` racine et `.cargo/config.toml` avec les alias ;
+- `crates/contracts` : enums `Role` / `Capability`, DTO, binaire `export-types` ;
+- migrations `add_role_to_users`, `create_todos`, `create_api_tokens` ;
+- modèles `User` (+ `role`), `Todo` + `TodoPolicy`, `ApiToken` ;
+- guard `ApiTokens` (bearer token hashé), handlers `auth` et `todos`, routes `api.rs`, test RBAC.
+
+Côté client, reprends la version de `packages/api-client` où `fetch` est injectable (deuxième réponse) : NitroUI n'a pas forcément de `fetch` global.
+
+## L'app mobile : NitroUI + NitroWind
+
+### Installation
+
+```bash
+cd apps
+bunx create-nitro-ui@latest mobile
+cd mobile
+bun add @todo/api-client@workspace:* nitro-mmkv nitro-networking nitrowind
+```
+
+NitroWind demande Bun 1.4 ou plus récent. Il fonctionne par compilation : `className` est transformé en props NitroUI au build. **Je n'ai pas pu lire son guide d'installation** (limite d'accès au moment de la recherche). Suis la section setup de `packages/nitrowind` dans son dépôt, et prends l'app `NitroWindExample` comme modèle de configuration : c'est une app `create-nitro-ui` entièrement stylée avec NitroWind.
+
+### `src/api.ts`
+
+```ts
+import { MMKV } from "nitro-mmkv";
+import { createApiClient, type FetchLike } from "@todo/api-client";
+
+const storage = new MMKV();
+
+export const tokenStore = {
+  get: () => storage.getString("token") ?? null,
+  set: (t: string) => storage.set("token", t),
+  clear: () => storage.delete("token"), // `remove` selon la version
+};
+
+// Si `globalThis.fetch` est absent, injecte celui de `nitro-networking`
+const fetchImpl = (globalThis as any).fetch as FetchLike;
+
+export const API_URL = "http://localhost:8000"; // Android : adb reverse tcp:8000 tcp:8000
+export const api = createApiClient({ baseUrl: API_URL, getToken: tokenStore.get, fetch: fetchImpl });
+```
+
+### `src/Tappable.tsx` : le seul point d'adaptation pour les taps
+
+NitroUI n'a pas de `Pressable` : on passe un tableau de `gestureRecognizers`, et les callbacks reçoivent `(recognizer, view)`. Copie ici le motif du bouton du starter.
+
+```tsx
+import type { ReactNode } from "react";
+import { View, TapGestureRecognizer } from "nitro-ui-renderer"; // ⚠️ nom à vérifier dans le starter
+
+export function Tappable(props: {
+  onTap: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      className={props.className}
+      gestureRecognizers={props.disabled ? [] : [new TapGestureRecognizer(() => props.onTap())]}
+    >
+      {props.children}
+    </View>
+  );
+}
+```
+
+### `src/useSession.ts` : session + todos, en React pur
+
+```ts
+import { useCallback, useEffect, useState } from "react";
+import { ApiError, type MeDto, type TodoDto } from "@todo/api-client";
+import { api, tokenStore } from "./api";
+
+export function useSession() {
+  const [token, setToken] = useState(tokenStore.get());
+  const [me, setMe] = useState<MeDto | null>(null);
+  const [todos, setTodos] = useState<TodoDto[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!token) return;
+    try {
+      const [m, list] = await Promise.all([api.me(), api.todos.list()]);
+      setMe(m);
+      setTodos(list);
+      setError(null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        tokenStore.clear();
+        setToken(null);
+      } else {
+        setError("Impossible de joindre l'API.");
+      }
+    }
+  }, [token]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  return {
+    token, me, todos, error,
+    login: async (email: string, password: string) => {
+      try {
+        const res = await api.login({ email, password, device_name: "nitro-ui" });
+        tokenStore.set(res.token);
+        setToken(res.token);
+        setMe(res.user);
+      } catch {
+        setError("Identifiants invalides.");
+      }
+    },
+    logout: async () => {
+      await api.logout().catch(() => {});
+      tokenStore.clear();
+      setToken(null);
+      setMe(null);
+      setTodos([]);
+    },
+    create: async (title: string) => { await api.todos.create({ title }); await refresh(); },
+    toggle: async (t: TodoDto) => { await api.todos.update(t.id, { completed: !t.completed }); await refresh(); },
+    remove: async (id: number) => { await api.todos.remove(id); await refresh(); },
+  };
+}
+
+export type Session = ReturnType<typeof useSession>;
+```
+
+### `src/LoginScreen.tsx`
+
+```tsx
+import { useState } from "react";
+import { Text, TextInput, View } from "nitro-ui-renderer";
+import { Tappable } from "./Tappable";
+import type { Session } from "./useSession";
+
+export function LoginScreen({ session }: { session: Session }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  return (
+    <View className="flex-1 justify-center gap-4 p-6 bg-white dark:bg-zinc-950">
+      <Text className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">Connexion</Text>
+
+      <TextInput
+        className="rounded-lg border border-zinc-300 px-3 py-2"
+        placeholder="Email"
+        onTextChanged={(c) => setEmail(c.text)}
+      />
+      <TextInput
+        className="rounded-lg border border-zinc-300 px-3 py-2"
+        placeholder="Mot de passe"
+        secureTextEntry // ⚠️ nom de prop à vérifier dans NitroUI
+        onTextChanged={(c) => setPassword(c.text)}
+      />
+
+      {session.error && <Text className="text-red-600">{session.error}</Text>}
+
+      <Tappable
+        className="items-center rounded-lg bg-zinc-900 py-3"
+        disabled={!email || !password}
+        onTap={() => session.login(email, password)}
+      >
+        <Text className="font-semibold text-white">Se connecter</Text>
+      </Tappable>
+    </View>
+  );
+}
+```
+
+### `src/TodosScreen.tsx`
+
+```tsx
+import { useState } from "react";
+import { ScrollView, Text, TextInput, View } from "nitro-ui-renderer";
+import { can } from "@todo/api-client";
+import { Tappable } from "./Tappable";
+import type { Session } from "./useSession";
+
+export function TodosScreen({ session }: { session: Session }) {
+  const { me, todos, error, create, toggle, remove, logout } = session;
+  const [title, setTitle] = useState("");
+  const canWrite = can(me, "todos.write");
+
+  return (
+    <View className="flex-1 gap-3 p-5 bg-white dark:bg-zinc-950">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+          Mes tâches {me ? `(${me.role})` : ""}
+        </Text>
+        <Tappable onTap={logout}>
+          <Text className="text-zinc-500">Déconnexion</Text>
+        </Tappable>
+      </View>
+
+      {error && <Text className="text-red-600">{error}</Text>}
+
+      {canWrite && (
+        <View className="flex-row gap-2">
+          <TextInput
+            className="flex-1 rounded-lg border border-zinc-300 px-3 py-2"
+            placeholder="Nouvelle tâche"
+            onTextChanged={(c) => setTitle(c.text)}
+          />
+          <Tappable
+            className="justify-center rounded-lg bg-zinc-900 px-4"
+            disabled={!title.trim()}
+            onTap={() => { create(title.trim()); setTitle(""); }}
+          >
+            <Text className="font-semibold text-white">Ajouter</Text>
+          </Tappable>
+        </View>
+      )}
+
+      {/* ScrollView suffit pour quelques dizaines de todos ;
+          passe au composant List de NitroUI pour un test sur des milliers de lignes */}
+      <ScrollView className="flex-1">
+        {todos.map((t) => (
+          <View key={t.id} className="flex-row items-center border-b border-zinc-100 py-3">
+            <Tappable className="flex-1" disabled={!canWrite} onTap={() => toggle(t)}>
+              <Text className={t.completed ? "text-zinc-400 line-through" : "text-zinc-900 dark:text-zinc-50"}>
+                {t.completed ? "✓ " : "○ "}{t.title}
+              </Text>
+            </Tappable>
+            {canWrite && (
+              <Tappable onTap={() => remove(t.id)}>
+                <Text className="text-red-600">Suppr.</Text>
+              </Tappable>
+            )}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+```
+
+### `src/App.tsx`
+
+```tsx
+import { LoginScreen } from "./LoginScreen";
+import { TodosScreen } from "./TodosScreen";
+import { useSession } from "./useSession";
+
+export function App() {
+  const session = useSession();
+  return session.token ? <TodosScreen session={session} /> : <LoginScreen session={session} />;
+}
+```
+
+Dans le fichier d'entrée du starter, remplace le composant passé à `registerApp` (importé de `nitro-ui-renderer`) par `App`.
+
+Le RBAC reste appliqué côté serveur par `TodoPolicy`. Le `can(me, "todos.write")` du mobile ne fait que masquer les boutons. Pour tester les trois rôles, seed un admin, un member et un viewer : le viewer voit la liste sans champ d'ajout, et l'API lui renvoie 403 s'il force un POST.
+
+## À savoir avant de te lancer
+
+- **Maturité.** C'est une pile très jeune. Laravel Rust est en bêta et peut casser ses API avant la 1.0. NitroUI 0.1.0 est sorti le 1er décembre 2026. NitroWind est un projet individuel de quelques jours, sans étoile ni fork au moment où je l'ai consulté. Pour un test, c'est très bien. Pour un produit, je garderais NitroWind remplaçable : si ça casse, repasse aux props `layout` natives écran par écran.
+- **Machine.** iOS demande un Mac Apple Silicon avec Xcode 27.
+- **À vérifier dans les starters**, car je n'ai pas pu le confirmer : le nom du tap recognizer, la prop de mot de passe du `TextInput`, la présence d'un `fetch` global, `delete` ou `remove` sur MMKV, et le support du thème `@theme` partagé et de `dark:` par NitroWind.
+
+Sources :
+- [margelo/nitro-ui](https://github.com/margelo/nitro-ui)
+- [NitroUI Puts React on the UI Thread (Callstack)](https://www.callstack.com/blog/nitroui-puts-react-on-the-ui-thread)
+- [NitroUI v0.1.0](https://github.com/margelo/nitro-ui/releases/tag/v0.1.0)
+- [NitroWind (Aris-ngoy/nitroui-libraries)](https://github.com/Aris-ngoy/nitroui-libraries)
+- [Uniwind – documentation](https://docsearch.algolia.com/mcp/docs/repo/uni-stack/uniwind)
+- [Laravel Rust – Installation](https://laravel.com/rust/docs/installation)
+- [Laravel Rust – Development](https://laravel.com/rust/docs/development)
+- [filipebraida/adonisjs-starter-kit](https://github.com/filipebraida/adonisjs-starter-kit)

@@ -1,0 +1,8 @@
+{
+    "name": "@app/tokens",
+    "private": true,
+    "description": "Jetons de design de la maquette (Tailwind CSS 4, thèmes sombre et clair), lus par Vue et par Uniwind (docs/04 §2, D-064, D-070).",
+    "exports": {
+        "./theme.css": "./theme.css"
+    }
+}

@@ -1,0 +1,10 @@
+[workspace]
+resolver = "3"
+members = ["apps/backend"]
+
+# Les profils doivent être déclarés à la racine d'un workspace
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
