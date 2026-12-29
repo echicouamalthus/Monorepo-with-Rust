@@ -3,13 +3,12 @@
 
 use laravel::auth::Passwords;
 use laravel::inertia::Page;
-use laravel::mail;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::modules::auth::contracts::{ForgotPasswordProps, ForgotSent};
-use crate::modules::auth::mail::{RESET_LINK_MINUTES, forgotten_password, reset_url};
+use crate::modules::auth::mail::{RESET_LINK_MINUTES, deliver, forgotten_password, reset_url};
 use crate::modules::auth::validators::ForgotPassword;
 use crate::modules::auth::{User, UserStatus};
 use crate::modules::core::audit::Origin;
@@ -56,9 +55,7 @@ pub async fn store(passwords: Passwords<User>, form: ValidRequest<ForgotPassword
         passwords
             .send_reset_link_with(&email, async |account, token| {
                 let url = reset_url(&token, &email);
-                mail::to(&account)
-                    .queue(forgotten_password(&account, url, RESET_LINK_MINUTES))
-                    .await
+                deliver(&account, forgotten_password(&account, url, RESET_LINK_MINUTES)).await
             })
             .await?;
         Origin::from_request(&request, None)

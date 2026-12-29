@@ -20,6 +20,7 @@ use crate::modules;
 use crate::modules::auth::User;
 use crate::modules::auth::access::require_password_change;
 use crate::modules::core::authz::CapabilityCatalog;
+use crate::modules::core::errors;
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
@@ -39,6 +40,10 @@ pub fn configure() -> ApplicationBuilder {
                 let url = app.config().section::<MailpitConfig>().url.clone();
                 Ok(MailpitTransport { url })
             });
+        })
+        // Sous `/api`, toute erreur devient `{error: {key, code, fields}}` (02 §5.9, D-069).
+        .with_errors(|handler, _| {
+            handler.respond(errors::respond);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

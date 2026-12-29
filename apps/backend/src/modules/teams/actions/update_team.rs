@@ -3,8 +3,8 @@ use laravel::model::update;
 use laravel::validation::invalid;
 use serde_json::{Map, Value, json};
 
-use super::{default_role, icon, may_assign_roles, trimmed};
-use crate::modules::auth::{Role, User};
+use super::{default_role, icon, may_assign_roles, switch_lead, trimmed};
+use crate::modules::auth::Role;
 use crate::modules::core::audit::Origin;
 use crate::modules::teams::icons;
 use crate::modules::teams::models::{Team, TeamMember};
@@ -77,28 +77,7 @@ pub async fn handle(team: &mut Team, input: UpdateTeam, origin: &Origin) -> lara
                 .await?;
         }
         if lead_changed {
-            TeamMember::query()
-                .filter(TeamMember::team_id.eq(team.id))
-                .update()
-                .is_lead(false)
-                .await?;
-            if let Some(lead) = &new_lead {
-                TeamMember::query()
-                    .filter(TeamMember::id.eq(lead.id))
-                    .update()
-                    .is_lead(true)
-                    .await?;
-            }
-            origin
-                .entry("team.lead_changed")
-                .target("team", team.id)
-                .before(json!({ "lead": lead_name(&current_lead).await? }))
-                .after(json!({
-                    "lead": lead_name(&new_lead).await?,
-                    "user_id": new_lead.as_ref().map(|lead| lead.user_id),
-                }))
-                .record()
-                .await?;
+            switch_lead(team, &current_lead, &new_lead, origin).await?;
         }
         if role_changed {
             origin
@@ -112,11 +91,4 @@ pub async fn handle(team: &mut Team, input: UpdateTeam, origin: &Origin) -> lara
         Ok(())
     })
     .await
-}
-
-async fn lead_name(member: &Option<TeamMember>) -> laravel::Result<Option<String>> {
-    Ok(match member {
-        Some(member) => User::find(member.user_id).await?.map(|user| user.name),
-        None => None,
-    })
 }

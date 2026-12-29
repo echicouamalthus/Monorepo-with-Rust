@@ -1,10 +1,23 @@
+use laravel::db::Builder;
+
 use crate::modules::auth::{Role, TwoFactorSecret, User, UserStatus};
+use crate::modules::core::authz::Reach;
+use crate::modules::teams::queries::memberships;
 use crate::modules::users::contracts::{TabCount, UserStats};
-use crate::modules::users::mockup;
 use crate::modules::users::models::{Invitation, InvitationStatus, Suspension};
 
-/// Les chiffres d'en-tête et les quatre indicateurs de S20.
-pub async fn handle() -> laravel::Result<UserStats> {
+/// Les comptes que le lecteur voit (sa portée de `users.view`, D-123).
+fn visible(reach: &Reach) -> Builder<User> {
+    match reach.ids() {
+        Some(ids) => User::query().filter(User::id.is_in(ids)),
+        None => User::query(),
+    }
+}
+
+/// Les chiffres d'en-tête et les quatre indicateurs de S20, dans la portée `reach` (comptes) et
+/// `teams` (portée de `teams.view`) ; les
+/// invitations (droit sans portée) restent toutes comptées.
+pub async fn handle(reach: &Reach, teams: &Reach) -> laravel::Result<UserStats> {
     let now = laravel::now();
     let month = now.first_of_month()?.start_of_day()?;
     let pending = Invitation::query()
@@ -17,7 +30,7 @@ pub async fn handle() -> laravel::Result<UserStats> {
         u64::try_from(seconds / 86_400).unwrap_or(0)
     });
 
-    let active = User::query()
+    let active = visible(reach)
         .filter(User::status.eq(UserStatus::Active))
         .count()
         .await?;
@@ -31,31 +44,34 @@ pub async fn handle() -> laravel::Result<UserStats> {
     let active_protected = if protected.is_empty() {
         0
     } else {
-        User::query()
+        visible(reach)
             .filter(User::status.eq(UserStatus::Active) & User::id.is_in(&protected))
             .count()
             .await?
     };
 
     Ok(UserStats {
-        accounts: User::query().count().await?,
+        accounts: visible(reach).count().await?,
         roles: Role::query().count().await?,
-        teams: mockup::TEAMS,
+        teams: memberships::count(teams).await?,
         active,
-        active_this_month: User::query()
+        active_this_month: visible(reach)
             .filter(User::status.eq(UserStatus::Active) & User::created_at.ge(month))
             .count()
             .await?,
         pending_invitations: pending.len() as u64,
         oldest_invitation_days,
-        suspended: User::query()
+        suspended: visible(reach)
             .filter(User::status.eq(UserStatus::Suspended))
             .count()
             .await?,
-        suspended_auto: Suspension::query()
-            .filter(Suspension::lifted_at.is_null() & Suspension::ends_at.is_not_null())
-            .count()
-            .await?,
+        suspended_auto: match reach.ids() {
+            Some(ids) => Suspension::query().filter(Suspension::user_id.is_in(ids)),
+            None => Suspension::query(),
+        }
+        .filter(Suspension::lifted_at.is_null() & Suspension::ends_at.is_not_null())
+        .count()
+        .await?,
         without_mfa: active - active_protected,
     })
 }

@@ -1,4 +1,5 @@
 use app::modules::auth::{Role, User, UserStatus};
+use app::modules::teams::models::Team;
 use app::testing::{InertiaVisit, assert_module_page};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -179,6 +180,8 @@ async fn the_list_filters_by_role_and_status_and_counts_accounts(app: Applicatio
 async fn the_list_sends_the_four_indicators_and_the_tab_counts(app: Application) -> laravel::Result<()> {
     let admin = User::factory().super_admin().create().await?;
     User::factory().status(UserStatus::Suspended).create().await?;
+    create!(Team { name: "Finance" }).await?;
+    let ventes = create!(Team { name: "Ventes" }).await?;
 
     let page = app
         .get("/admin/users")
@@ -190,7 +193,7 @@ async fn the_list_sends_the_four_indicators_and_the_tab_counts(app: Application)
         .equals("stats.suspended", json!(1))
         .equals("stats.pending_invitations", json!(0))
         .equals("stats.oldest_invitation_days", json!(null))
-        .equals("stats.teams", json!(7))
+        .equals("stats.teams", json!(2))
         // Seul l'admin est actif, et sans double authentification.
         .equals("stats.without_mfa", json!(1))
         .equals("tab_counts.0", json!({ "route": "/admin/users", "count": 2 }))
@@ -198,10 +201,10 @@ async fn the_list_sends_the_four_indicators_and_the_tab_counts(app: Application)
             "tab_counts.2",
             json!({ "route": "/admin/users/invitations", "count": 0 }),
         )
-        .has_count("team_options", 7)
+        .has_count("team_options", 2)
         .equals(
             "team_options.1",
-            json!({ "value": "Finance", "label": "Finance", "count": 9 }),
+            json!({ "value": ventes.id.to_string(), "label": "Ventes", "count": 0 }),
         )
         .equals("phone_prefix", json!("+225"));
     let users = page.prop("users.data").expect("la liste");

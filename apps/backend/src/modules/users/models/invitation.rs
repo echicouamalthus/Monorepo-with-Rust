@@ -56,10 +56,6 @@ pub struct Invitation {
     pub updated_at: Timestamp,
 }
 
-/// Validité d'un lien (`auth.invitation_ttl_days`, D-050) tant que le module `settings` ne la
-/// propose pas.
-pub const INVITATION_TTL_DAYS: i64 = 7;
-
 impl Invitation {
     pub fn hash(token: &str) -> String {
         hex::encode(Sha256::digest(token.as_bytes()))

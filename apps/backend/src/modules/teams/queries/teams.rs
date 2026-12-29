@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
-use crate::modules::auth::authz::user_can;
+use crate::modules::auth::authz::{team_access, user_can};
 use crate::modules::auth::{Role, RoleCapability, User, UserStatus};
 use crate::modules::core::authz::Capability;
+use crate::modules::core::authz::Reach;
 use crate::modules::teams::TeamsCapability;
 use crate::modules::teams::contracts::{
     TeamAbilities, TeamCard, TeamDetail, TeamFace, TeamFormOptions, TeamMemberRole, TeamMemberRow, TeamPersonOption,
@@ -81,11 +82,16 @@ pub async fn form_options() -> laravel::Result<TeamFormOptions> {
     })
 }
 
-pub async fn abilities(me: &User) -> laravel::Result<TeamAbilities> {
+/// Les droits de `me` ; sur S31 (`team`), ceux que sa portée lui laisse sur cette équipe.
+pub async fn abilities(me: &User, team: Option<&Team>) -> laravel::Result<TeamAbilities> {
+    let within = async |capability: TeamsCapability| match team {
+        Some(team) => Ok::<bool, laravel::Error>(team_access(me, capability.name(), team.id).await?.allowed()),
+        None => user_can(me, capability.name()).await,
+    };
     Ok(TeamAbilities {
         create: user_can(me, TeamsCapability::Create.name()).await?,
-        update: user_can(me, TeamsCapability::Update.name()).await?,
-        manage_members: user_can(me, TeamsCapability::ManageMembers.name()).await?,
+        update: within(TeamsCapability::Update).await?,
+        manage_members: within(TeamsCapability::ManageMembers).await?,
         delete: user_can(me, TeamsCapability::Delete.name()).await?,
     })
 }
@@ -109,15 +115,19 @@ async fn users_by_id(ids: &[u64]) -> laravel::Result<HashMap<u64, User>> {
         .collect())
 }
 
-/// S30 : toutes les équipes, dans l'ordre de création, et le nombre de comptes qui sont dans au
-/// moins une équipe.
-pub async fn cards() -> laravel::Result<(Vec<TeamCard>, u64)> {
-    let teams = Team::query()
-        .order_by(Team::created_at.asc())
-        .order_by(Team::id.asc())
+/// S30 : les équipes de `reach` (portée de `teams.view`), dans l'ordre de création, et le
+/// nombre de comptes qui sont dans au moins une d'elles.
+pub async fn cards(reach: &Reach) -> laravel::Result<(Vec<TeamCard>, u64)> {
+    let mut query = Team::query().order_by(Team::created_at.asc()).order_by(Team::id.asc());
+    if let Some(ids) = reach.ids() {
+        query = query.filter(Team::id.is_in(ids));
+    }
+    let teams = query.get().await?;
+    let team_ids: Vec<u64> = teams.iter().map(|team| team.id).collect();
+    let memberships = TeamMember::query()
+        .filter(TeamMember::team_id.is_in(&team_ids))
         .get()
         .await?;
-    let memberships = TeamMember::query().get().await?;
     let mut user_ids: Vec<u64> = memberships.iter().map(|member| member.user_id).collect();
     user_ids.sort_unstable();
     user_ids.dedup();

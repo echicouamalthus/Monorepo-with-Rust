@@ -110,7 +110,14 @@ pub async fn open_session(
 }
 
 /// `POST /logout`
-pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+pub async fn logout(auth: Auth<User>, inertia: Inertia, request: Request) -> laravel::Result<Redirect> {
+    if let Some(id) = auth.id().await? {
+        Origin::from_request(&request, Some(id))
+            .entry("auth.logout")
+            .target("user", id)
+            .record()
+            .await?;
+    }
     auth.logout().await?;
     inertia.clear_history();
 

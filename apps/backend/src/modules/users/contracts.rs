@@ -44,8 +44,10 @@ pub struct UserRow {
     pub email: String,
     pub roles: Vec<RoleBadge>,
     pub avatar_url: Option<String>,
-    /// Valeur de la maquette jusqu'aux équipes (U4, D-116).
+    /// L'équipe affichée : celle qu'il dirige, sinon la plus ancienne.
     pub team: Option<String>,
+    /// Ses autres équipes actives : le « +N » et son infobulle « Aussi dans : … ».
+    pub other_teams: Vec<String>,
     pub status: UserStatus,
     /// ISO 8601 ; `null` : jamais connecté.
     #[specta(type = Option<String>)]
@@ -259,10 +261,14 @@ pub struct FileTeam {
     pub inherited_role: Option<String>,
 }
 
-/// Une équipe de l'onglet Équipes (maquette jusqu'à U4).
+/// Une équipe de l'onglet Équipes.
 #[derive(Debug, Serialize, Type)]
 pub struct TeamMembershipRow {
+    #[specta(type = Number)]
+    pub id: u64,
     pub name: String,
+    /// La fiche de l'équipe (S31).
+    pub href: String,
     #[specta(type = Number)]
     pub members: u64,
     pub lead: bool,
@@ -357,10 +363,12 @@ pub struct CapabilityLabel {
     pub label: String,
 }
 
-/// Une équipe proposée par « Ajouter à une équipe » (maquette jusqu'à U4) : son rôle par
-/// défaut et les droits qu'il apporterait.
+/// Une équipe proposée par « Ajouter à une équipe » : son rôle par défaut et les droits qu'il
+/// apporterait.
 #[derive(Debug, Serialize, Type)]
 pub struct TeamChoice {
+    #[specta(type = Number)]
+    pub id: u64,
     pub name: String,
     pub default_role: Option<String>,
     pub gained: Vec<String>,
@@ -451,7 +459,9 @@ pub struct UsersIndexProps {
     pub selected_statuses: Vec<String>,
     pub role_options: Vec<CountedOption>,
     pub status_options: Vec<CountedOption>,
-    /// Les équipes de la maquette jusqu'à U4 (D-116).
+    /// Ids des équipes cochées, en texte ; vide : toutes les équipes.
+    pub selected_teams: Vec<String>,
+    /// Les équipes actives (filtre, S25 et M29).
     pub team_options: Vec<CountedOption>,
     pub stats: UserStats,
     pub tab_counts: Vec<TabCount>,
@@ -517,9 +527,9 @@ pub struct UsersInvitationsProps {
     pub tab_counts: Vec<TabCount>,
     #[specta(type = Number)]
     pub ttl_days: i64,
-    /// Indicatif et équipes proposés par S25 (équipes de la maquette jusqu'à U4).
+    /// Indicatif et équipes actives proposés par S25.
     pub phone_prefix: String,
-    pub teams: Vec<String>,
+    pub teams: Vec<CountedOption>,
     /// Les rôles proposés par S25, ouvert depuis cet onglet aussi.
     pub roles: Vec<RoleOption>,
 }
@@ -590,6 +600,11 @@ impl PageProps for UsersRolesProps {
 pub struct UsersTeamsProps {
     pub file: UserFile,
     pub teams: Vec<TeamMembershipRow>,
+    /// Les droits de celui qui regarde : faire entrer dans une équipe (`teams.manage_members`),
+    /// en responsable (`teams.update`), ouvrir la fiche d'une équipe (`teams.view`).
+    pub can_join: bool,
+    pub can_lead: bool,
+    pub can_view_team: bool,
     pub team_options: Vec<TeamChoice>,
     pub capability_labels: Vec<CapabilityLabel>,
 }

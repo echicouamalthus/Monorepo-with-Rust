@@ -40,6 +40,31 @@ impl From<AuditLogEntry> for AuditRecord {
     }
 }
 
+/// Les champs dont la valeur n'entre jamais dans le journal (02 §5.2).
+const SECRET_FIELDS: [&str; 5] = ["password", "token", "secret", "recovery_code", "api_key"];
+
+/// `before` ou `after` avec `"***"` à la place de chaque secret, à toute profondeur.
+pub fn masked(value: Value) -> Value {
+    match value {
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(field, value)| {
+                    let secret = SECRET_FIELDS.iter().any(|word| field.to_lowercase().contains(word));
+                    let value = if secret && !value.is_null() {
+                        Value::from("***")
+                    } else {
+                        masked(value)
+                    };
+                    (field, value)
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.into_iter().map(masked).collect()),
+        other => other,
+    }
+}
+
 /// L'implémentation du contrat, enregistrée par le provider.
 pub struct DatabaseAuditLog;
 
@@ -51,8 +76,8 @@ impl AuditLog for DatabaseAuditLog {
         } else {
             "system"
         };
-        let before = entry.before;
-        let after = entry.after;
+        let before = entry.before.map(masked);
+        let after = entry.after.map(masked);
         let occurred_at = entry.at.unwrap_or_else(|| laravel::now().timestamp());
         create!(AuditLogEntry {
             occurred_at,
@@ -136,5 +161,35 @@ impl AuditLog for DatabaseAuditLog {
             .get()
             .await?;
         Ok(entries.into_iter().map(AuditRecord::from).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::masked;
+
+    #[test]
+    fn secrets_are_masked_at_any_depth() {
+        let value = masked(json!({
+            "name": "Kofi",
+            "password": "hunter2",
+            "temporary_password": "abc",
+            "devices": [{ "api_token": "t0k3n", "label": "Pixel" }],
+            "two_factor": { "secret": "BASE32", "recovery_codes": ["a", "b"] },
+            "reset_token": null,
+        }));
+        assert_eq!(
+            value,
+            json!({
+                "name": "Kofi",
+                "password": "***",
+                "temporary_password": "***",
+                "devices": [{ "api_token": "***", "label": "Pixel" }],
+                "two_factor": { "secret": "***", "recovery_codes": "***" },
+                "reset_token": null,
+            })
+        );
     }
 }

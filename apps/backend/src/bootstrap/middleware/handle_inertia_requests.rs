@@ -15,9 +15,11 @@ use crate::modules::core::mockup as core_mockup;
 use crate::modules::core::navigation::{self, Navigation};
 use crate::modules::core::routing::{ADMIN_PREFIX, APP_HOME};
 use crate::modules::core::search::{self, SearchCatalog};
+use crate::modules::core::settings;
+use crate::modules::teams::queries::memberships;
 use crate::modules::users::contracts::Impersonation;
 use crate::modules::users::contracts::{ImportPreview, ImportResult};
-use crate::modules::users::{self as users, IMPERSONATION_STARTED_KEY, IMPERSONATOR_SESSION_KEY, mockup};
+use crate::modules::users::{self as users, IMPERSONATION_STARTED_KEY, IMPERSONATOR_SESSION_KEY};
 
 pub struct HandleInertiaRequests;
 
@@ -46,6 +48,8 @@ pub struct SharedProps {
     pub locale: String,
     /// Les langues proposées par la bascule FR / EN.
     pub locales: Vec<LocaleOption>,
+    /// `auth.password_min_length` (D-055) : les règles affichées sous les champs mot de passe.
+    pub password_min_length: u32,
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -117,7 +121,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 let labels: Vec<String> = roles.into_iter().map(|role| role.label).collect();
                 let mut shared = user_transformer::to_shared(&user);
                 shared.role = labels.first().cloned();
-                shared.team = mockup::team_of(&user.email).map(str::to_owned);
+                shared.team = memberships::shown_names(&[user.id]).await?.remove(&user.id);
                 (Some(shared), authz, labels)
             }
             None => (None, Vec::new(), Vec::new()),
@@ -203,9 +207,10 @@ impl inertia::Middleware for HandleInertiaRequests {
             palette,
             notifications,
             denied,
-            theme: preferences::theme_of(request).to_owned(),
-            locale: preferences::locale_of(request).to_owned(),
+            theme: preferences::theme_of(request).await?.to_owned(),
+            locale: preferences::locale_of(request).await?.to_owned(),
             locales: preferences::locale_options(),
+            password_min_length: settings::current().await?.password_min_length,
         };
         shared.into_props().map_err(laravel::Error::from)
     }

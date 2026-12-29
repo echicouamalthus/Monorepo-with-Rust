@@ -105,42 +105,6 @@ async fn the_profile_tab_shows_the_file(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test]
-async fn the_teams_tab_shows_the_mockup_membership_until_u4(app: Application) -> laravel::Result<()> {
-    let manager = User::factory().with_role("manager", MANAGER).create().await?;
-    let mut kofi = User::factory().named("Kofi", "Diallo").create().await?;
-    update!(kofi {
-        email: "kofi.diallo@mzgroupe.ci"
-    })
-    .await?;
-
-    let page = app
-        .get(format!("/admin/users/{}/teams", kofi.id))
-        .acting_as(&manager)
-        .await
-        .assert_ok()
-        .assert_inertia();
-    assert_module_page(&page, "users/users/teams");
-    page.equals("file.team.name", json!("Finance"))
-        .equals("file.team.lead", json!(true))
-        .equals("file.mfa_enabled", json!(false))
-        .equals("file.tabs.2.active", json!(true))
-        .has_count("teams", 1)
-        .equals("teams.0.members", json!(9))
-        .equals("teams.0.inherited_role", json!("Comptable"))
-        .has_count("team_options", 6)
-        .equals("team_options.0.name", json!("Direction"));
-
-    let other = User::factory().create().await?;
-    app.get(format!("/admin/users/{}/teams", other.id))
-        .acting_as(&manager)
-        .await
-        .assert_inertia()
-        .has_count("teams", 0)
-        .equals("file.mfa_enabled", json!(false));
-    Ok(())
-}
-
-#[laravel::test]
 async fn updating_the_profile_records_what_changed(app: Application) -> laravel::Result<()> {
     let manager = User::factory().with_role("manager", MANAGER).create().await?;
     let kofi = User::factory().named("Kofi", "Diallo").create().await?;
@@ -609,7 +573,7 @@ async fn suspending_can_notify_the_person_by_email(app: Application) -> laravel:
         .await
         .assert_redirect_to(&url);
 
-    mail.assert_queued_where::<Notice>(|email| {
+    mail.assert_sent_where::<Notice>(|email| {
         email.has_to(kofi.email.as_str()) && email.mailable().kind == "suspension"
     });
     Ok(())
@@ -639,7 +603,7 @@ async fn resetting_a_password_sends_a_link_or_gives_a_temporary_one(app: Applica
         .inertia(json!({ "method": "link", "sign_out": false }))
         .await
         .assert_redirect_to(&url);
-    mail.assert_queued_where::<Notice>(|email| {
+    mail.assert_sent_where::<Notice>(|email| {
         email.has_to(kofi.email.as_str()) && email.mailable().kind == "password_reset"
     });
     assert_eq!(

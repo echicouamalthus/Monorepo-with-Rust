@@ -12,6 +12,7 @@ import type { PropsOf } from '@contracts';
 import { BaseButton, BaseIcon, BaseInput } from '@app/ui';
 
 import { useTranslate } from '../../../core/ui/composables/useLocale';
+import { usePasswordMinLength } from '../../../core/ui/composables/useShared';
 import AuthLayout from '../../../core/ui/layouts/AuthLayout.vue';
 
 const props = defineProps<PropsOf<'auth/reset_password'>>();
@@ -19,7 +20,8 @@ const props = defineProps<PropsOf<'auth/reset_password'>>();
 const { t, tr } = useTranslate();
 const form = useForm({ token: props.token, email: props.email, password: '', password_confirmation: '' });
 
-const longEnough = computed(() => form.password.length >= 12);
+const min = usePasswordMinLength();
+const longEnough = computed(() => form.password.length >= min.value);
 const same = computed(() => form.password !== '' && form.password === form.password_confirmation);
 
 function submit() {
@@ -62,7 +64,7 @@ function submit() {
             />
             <ul class="flex flex-col gap-1.5 text-xs">
                 <li class="flex items-center gap-2" :class="longEnough ? 'text-success' : 'text-text-muted'">
-                    <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_length') }}
+                    <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_length', { min }) }}
                 </li>
                 <li class="flex items-center gap-2" :class="same ? 'text-success' : 'text-text-muted'">
                     <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_same') }}

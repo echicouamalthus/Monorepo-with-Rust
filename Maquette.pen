@@ -13169,16 +13169,49 @@
                               ]
                             },
                             {
-                              "type": "text",
+                              "type": "frame",
                               "id": "q7YBEU",
-                              "name": "Team",
+                              "name": "Team Col",
                               "width": 110,
-                              "fill": "$text-primary",
-                              "fontFamily": "$font-family",
-                              "fontSize": 13,
-                              "fontWeight": "normal",
-                              "content": "Technique",
-                              "textGrowth": "fixed-width"
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "aU7YS",
+                                  "name": "Team",
+                                  "fill": "$text-primary",
+                                  "fontFamily": "$font-family",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "content": "Technique"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "mkCcZ",
+                                  "name": "More Teams",
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface-raised",
+                                  "cornerRadius": "$radius-pill",
+                                  "padding": [
+                                    1,
+                                    7
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "HwDjU",
+                                      "name": "Count",
+                                      "fill": "$text-muted",
+                                      "fontFamily": "$font-family",
+                                      "fontSize": 11,
+                                      "fontWeight": "600",
+                                      "content": "+1"
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
@@ -13239,7 +13272,7 @@
                           "strokeWidth": {
                             "bottom": 1
                           },
-                          "fill": "$accent-soft",
+                          "fill": "$danger-soft",
                           "gap": 16,
                           "padding": [
                             12,
@@ -191434,35 +191467,37 @@
                                 {
                                   "id": "earQg",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Resend",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "DVcRu",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
+                                    "CGirO": {
                                       "icon": "x",
-                                      "fill": "$danger"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Révoquer",
+                                      "width": 16,
+                                      "height": 16,
                                       "fill": "$danger"
                                     }
                                   }
@@ -191654,35 +191689,37 @@
                                 {
                                   "id": "PYK94",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Resend",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "LvmF8",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
+                                    "CGirO": {
                                       "icon": "x",
-                                      "fill": "$danger"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Révoquer",
+                                      "width": 16,
+                                      "height": 16,
                                       "fill": "$danger"
                                     }
                                   }
@@ -191874,35 +191911,37 @@
                                 {
                                   "id": "NIhPE",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Resend",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "li2Nk",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
+                                    "CGirO": {
                                       "icon": "x",
-                                      "fill": "$danger"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Révoquer",
+                                      "width": 16,
+                                      "height": 16,
                                       "fill": "$danger"
                                     }
                                   }
@@ -192094,35 +192133,37 @@
                                 {
                                   "id": "FLRHU",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Resend",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "x03ua",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
+                                    "CGirO": {
                                       "icon": "x",
-                                      "fill": "$danger"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Révoquer",
+                                      "width": 16,
+                                      "height": 16,
                                       "fill": "$danger"
                                     }
                                   }
@@ -192331,35 +192372,37 @@
                                 {
                                   "id": "BLjpx",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Resend",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "MqAC2",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
-                                  "variant": {
-                                    "variant": "ghost"
-                                  },
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
+                                  "variant": {
+                                    "tone": "outline"
+                                  },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
+                                    "CGirO": {
                                       "icon": "x",
-                                      "fill": "$danger"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Révoquer",
+                                      "width": 16,
+                                      "height": 16,
                                       "fill": "$danger"
                                     }
                                   }
@@ -192383,6 +192426,20 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "rBb7N",
+              "type": "ref",
+              "ref": "Akven",
+              "name": "Resend Tooltip",
+              "layoutPosition": "absolute",
+              "x": 1262,
+              "y": 328,
+              "descendants": {
+                "vKOgY": {
+                  "content": "Renvoyer l'invitation"
+                }
+              }
             }
           ]
         },
@@ -192835,36 +192892,38 @@
                                 {
                                   "id": "o9bWMe",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "V8Xu65",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -193055,36 +193114,38 @@
                                 {
                                   "id": "mVCZF",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "u5SSD",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -193275,36 +193336,38 @@
                                 {
                                   "id": "BEyO2",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "VW0ch",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -193495,36 +193558,38 @@
                                 {
                                   "id": "IC7Qf",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "eix8R",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -193732,36 +193797,38 @@
                                 {
                                   "id": "aBR6E",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "sNleN",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -195142,36 +195209,38 @@
                                 {
                                   "id": "jelkx",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "J2nOn",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -195362,36 +195431,38 @@
                                 {
                                   "id": "K0WfQn",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "XEy83",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -195582,36 +195653,38 @@
                                 {
                                   "id": "BLAaP",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "NtYpA",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -195802,36 +195875,38 @@
                                 {
                                   "id": "zAauP",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "N7G2V",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -196039,36 +196114,38 @@
                                 {
                                   "id": "PMyEV",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "yZ3Xi",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -196091,6 +196168,20 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "xuoa5",
+              "type": "ref",
+              "ref": "Akven",
+              "name": "Resend Tooltip",
+              "layoutPosition": "absolute",
+              "x": 1262,
+              "y": 328,
+              "descendants": {
+                "vKOgY": {
+                  "content": "Renvoyer l'invitation"
+                }
+              }
             }
           ]
         },
@@ -196543,36 +196634,38 @@
                                 {
                                   "id": "y06r5X",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "vnKF4",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -196763,36 +196856,38 @@
                                 {
                                   "id": "p4MGR",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "m8CKBa",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -196983,36 +197078,38 @@
                                 {
                                   "id": "DVSgk",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "Cr9ap",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -197203,36 +197300,38 @@
                                 {
                                   "id": "j7SeJ",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "Q8YuBW",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -197440,36 +197539,38 @@
                                 {
                                   "id": "XUEpB",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Resend",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "icon": "send"
-                                    },
-                                    "tDMfQ": {
-                                      "content": "Renvoyer"
+                                    "CGirO": {
+                                      "icon": "send",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$text-primary"
                                     }
                                   }
                                 },
                                 {
                                   "id": "ZYJMx",
                                   "type": "ref",
-                                  "ref": "V4HfiD",
+                                  "ref": "MeHXK",
                                   "name": "Revoke",
                                   "variant": {
-                                    "variant": "ghost"
+                                    "tone": "outline"
                                   },
+                                  "width": 32,
+                                  "height": 32,
                                   "descendants": {
-                                    "bMK6c": {
-                                      "fill": "$danger",
-                                      "icon": "x"
-                                    },
-                                    "tDMfQ": {
-                                      "fill": "$danger",
-                                      "content": "Révoquer"
+                                    "CGirO": {
+                                      "icon": "x",
+                                      "width": 16,
+                                      "height": 16,
+                                      "fill": "$danger"
                                     }
                                   }
                                 }
@@ -213815,6 +213916,514 @@
                 },
                 "Z7EBnV": {
                   "content": "Kofi devra la configurer à sa prochaine connexion · 2 sessions déconnectées."
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "y3ZZF6",
+          "x": 10780,
+          "y": 100,
+          "name": "Pages/Interactions · Plusieurs équipes",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "fill": "$bg",
+          "gap": 24,
+          "padding": [
+            20,
+            24,
+            32,
+            16
+          ],
+          "clip": true,
+          "children": [
+            {
+              "id": "fibnF",
+              "type": "ref",
+              "ref": "SJvXb",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "descendants": {
+                "DjKRv": {
+                  "variant": {
+                    "state": "default"
+                  }
+                },
+                "aJjjT": {
+                  "variant": {
+                    "state": "active"
+                  }
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "SRFi3",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 24,
+              "children": [
+                {
+                  "id": "f3fcS2",
+                  "type": "ref",
+                  "ref": "lfOFA",
+                  "name": "Topbar",
+                  "width": "fill_container"
+                },
+                {
+                  "id": "bWqx8",
+                  "type": "ref",
+                  "ref": "WikkM",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "descendants": {
+                    "lCMGA": {
+                      "content": "Utilisateurs"
+                    },
+                    "g153v": {
+                      "content": "48 comptes · 9 rôles · 7 équipes"
+                    }
+                  }
+                },
+                {
+                  "id": "CzCcZ",
+                  "type": "ref",
+                  "ref": "UGzqJ",
+                  "name": "Users Tabs",
+                  "width": "fill_container",
+                  "descendants": {
+                    "AnL2x": {
+                      "strokeWidth": {
+                        "bottom": 2
+                      },
+                      "variant": {
+                        "state": "active"
+                      }
+                    },
+                    "AnL2x/n2yaf": {
+                      "content": "Utilisateurs · 48"
+                    },
+                    "KU8Bu": {
+                      "strokeWidth": 0,
+                      "variant": {
+                        "state": "default"
+                      }
+                    },
+                    "KU8Bu/c4HGv": {
+                      "content": "Équipes · 7"
+                    },
+                    "r9WL5W": {
+                      "enabled": true,
+                      "strokeWidth": 0
+                    },
+                    "r9WL5W/c4HGv": {
+                      "content": "Invitations · 4"
+                    },
+                    "elhnv": {
+                      "enabled": false,
+                      "strokeWidth": 0
+                    },
+                    "rM9iz": {
+                      "enabled": false,
+                      "strokeWidth": 0
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "BLfY1",
+                  "name": "Stats Row",
+                  "width": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "id": "Hl3KV",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Comptes actifs",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Comptes actifs"
+                        },
+                        "v9i0C1": {
+                          "content": "41"
+                        },
+                        "VDVIC": {
+                          "content": "+3 ce mois-ci"
+                        }
+                      }
+                    },
+                    {
+                      "id": "QvZuX",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Invitations en attente",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Invitations en attente"
+                        },
+                        "v9i0C1": {
+                          "content": "4"
+                        },
+                        "VDVIC": {
+                          "content": "La plus ancienne : 5 jours"
+                        }
+                      }
+                    },
+                    {
+                      "id": "hboU5",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Comptes suspendus",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Comptes suspendus"
+                        },
+                        "v9i0C1": {
+                          "content": "2"
+                        },
+                        "VDVIC": {
+                          "content": "Dont 1 automatiquement"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ffpQE",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Sans double authentification",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "accent"
+                      },
+                      "descendants": {
+                        "YhCFS": {
+                          "content": "Sans double authentification"
+                        },
+                        "MLntp": {
+                          "content": "3"
+                        },
+                        "URk2v": {
+                          "content": "À régulariser avant le 31 déc."
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "aCLff",
+                  "type": "ref",
+                  "ref": "T1bdF",
+                  "name": "Users Table",
+                  "width": "fill_container",
+                  "descendants": {
+                    "yf9tG": {
+                      "enabled": false
+                    },
+                    "JNIvr": {
+                      "fill": "$surface-raised"
+                    },
+                    "JNIvr/NtwuA": {
+                      "fill": "$text-primary"
+                    },
+                    "JNIvr/osGuW": {
+                      "fill": "$on-accent"
+                    },
+                    "rhVDA": {
+                      "fill": "$surface-raised"
+                    },
+                    "GN9RO": {
+                      "fill": "$surface-raised"
+                    },
+                    "W7heZ9": {
+                      "fill": "$surface-raised"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "Yrhaf",
+              "type": "ref",
+              "ref": "Akven",
+              "name": "Teams Tooltip",
+              "layoutPosition": "absolute",
+              "x": 947,
+              "y": 737,
+              "descendants": {
+                "vKOgY": {
+                  "content": "Aussi dans : Support"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "e00PxM",
+          "x": 10780,
+          "y": 1474,
+          "name": "Pages/Interactions · Plusieurs équipes · Clair",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "fill": "$bg",
+          "gap": 24,
+          "padding": [
+            20,
+            24,
+            32,
+            16
+          ],
+          "clip": true,
+          "children": [
+            {
+              "id": "ay9S8",
+              "type": "ref",
+              "ref": "SJvXb",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "descendants": {
+                "DjKRv": {
+                  "variant": {
+                    "state": "default"
+                  }
+                },
+                "aJjjT": {
+                  "variant": {
+                    "state": "active"
+                  }
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "c4dYl",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 24,
+              "children": [
+                {
+                  "id": "ALDmp",
+                  "type": "ref",
+                  "ref": "lfOFA",
+                  "name": "Topbar",
+                  "width": "fill_container"
+                },
+                {
+                  "id": "Ah856",
+                  "type": "ref",
+                  "ref": "WikkM",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "descendants": {
+                    "lCMGA": {
+                      "content": "Utilisateurs"
+                    },
+                    "g153v": {
+                      "content": "48 comptes · 9 rôles · 7 équipes"
+                    }
+                  }
+                },
+                {
+                  "id": "Rf8uz",
+                  "type": "ref",
+                  "ref": "UGzqJ",
+                  "name": "Users Tabs",
+                  "width": "fill_container",
+                  "descendants": {
+                    "AnL2x": {
+                      "strokeWidth": {
+                        "bottom": 2
+                      },
+                      "variant": {
+                        "state": "active"
+                      }
+                    },
+                    "AnL2x/n2yaf": {
+                      "content": "Utilisateurs · 48"
+                    },
+                    "KU8Bu": {
+                      "strokeWidth": 0,
+                      "variant": {
+                        "state": "default"
+                      }
+                    },
+                    "KU8Bu/c4HGv": {
+                      "content": "Équipes · 7"
+                    },
+                    "r9WL5W": {
+                      "enabled": true,
+                      "strokeWidth": 0
+                    },
+                    "r9WL5W/c4HGv": {
+                      "content": "Invitations · 4"
+                    },
+                    "elhnv": {
+                      "enabled": false,
+                      "strokeWidth": 0
+                    },
+                    "rM9iz": {
+                      "enabled": false,
+                      "strokeWidth": 0
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "tSFHx",
+                  "name": "Stats Row",
+                  "width": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "id": "dmmaW",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Comptes actifs",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Comptes actifs"
+                        },
+                        "v9i0C1": {
+                          "content": "41"
+                        },
+                        "VDVIC": {
+                          "content": "+3 ce mois-ci"
+                        }
+                      }
+                    },
+                    {
+                      "id": "hjeVG",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Invitations en attente",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Invitations en attente"
+                        },
+                        "v9i0C1": {
+                          "content": "4"
+                        },
+                        "VDVIC": {
+                          "content": "La plus ancienne : 5 jours"
+                        }
+                      }
+                    },
+                    {
+                      "id": "SORVy",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Comptes suspendus",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "neutral"
+                      },
+                      "descendants": {
+                        "vlnfh": {
+                          "content": "Comptes suspendus"
+                        },
+                        "v9i0C1": {
+                          "content": "2"
+                        },
+                        "VDVIC": {
+                          "content": "Dont 1 automatiquement"
+                        }
+                      }
+                    },
+                    {
+                      "id": "nOwQC",
+                      "type": "ref",
+                      "ref": "ROryD",
+                      "name": "Stat Sans double authentification",
+                      "width": "fill_container",
+                      "variant": {
+                        "tone": "accent"
+                      },
+                      "descendants": {
+                        "YhCFS": {
+                          "content": "Sans double authentification"
+                        },
+                        "MLntp": {
+                          "content": "3"
+                        },
+                        "URk2v": {
+                          "content": "À régulariser avant le 31 déc."
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "zf958",
+                  "type": "ref",
+                  "ref": "T1bdF",
+                  "name": "Users Table",
+                  "width": "fill_container",
+                  "descendants": {
+                    "yf9tG": {
+                      "enabled": false
+                    },
+                    "JNIvr": {
+                      "fill": "$surface-raised"
+                    },
+                    "JNIvr/NtwuA": {
+                      "fill": "$text-primary"
+                    },
+                    "JNIvr/osGuW": {
+                      "fill": "$on-accent"
+                    },
+                    "rhVDA": {
+                      "fill": "$surface-raised"
+                    },
+                    "GN9RO": {
+                      "fill": "$surface-raised"
+                    },
+                    "W7heZ9": {
+                      "fill": "$surface-raised"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hHNT0",
+              "type": "ref",
+              "ref": "Akven",
+              "name": "Teams Tooltip",
+              "layoutPosition": "absolute",
+              "x": 947,
+              "y": 737,
+              "descendants": {
+                "vKOgY": {
+                  "content": "Aussi dans : Support"
                 }
               }
             }

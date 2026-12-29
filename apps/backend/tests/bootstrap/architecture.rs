@@ -13,7 +13,7 @@ const DEPENDENCIES: &[(&str, &[&str])] = &[
     ("auth", &["core"]),
     ("settings", &["core", "auth"]),
     ("audit", &["core", "auth", "teams"]),
-    ("users", &["core", "auth", "settings"]),
+    ("users", &["core", "auth", "settings", "teams"]),
     ("teams", &["core", "auth"]),
     ("rbac", &["core", "auth", "users"]),
     ("blog", &["core", "auth"]),

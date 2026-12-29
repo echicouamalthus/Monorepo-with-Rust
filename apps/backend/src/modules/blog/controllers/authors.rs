@@ -1,8 +1,11 @@
 use laravel::inertia::Page;
 use laravel::prelude::*;
+use laravel::validation::ValidRequest;
+use serde_json::json;
 
 use crate::modules::auth::User;
 use crate::modules::blog::actions::{create_author, delete_author, update_author};
+use crate::modules::blog::audit;
 use crate::modules::blog::contracts::{AuthorsCreateProps, AuthorsEditProps, AuthorsIndexProps, LinkedAccount};
 use crate::modules::blog::models::Author;
 use crate::modules::blog::policies::AuthorPolicy;
@@ -39,8 +42,14 @@ pub async fn create(Authenticated(me): Authenticated<User>) -> laravel::Result<P
 }
 
 /// `POST /admin/blog/authors`
-pub async fn store(Valid(input): Valid<StoreAuthor>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(me): Authenticated<User>,
+    form: ValidRequest<StoreAuthor>,
+) -> laravel::Result<Redirect> {
+    let (input, request) = form.into_parts();
     let author = create_author::handle(input).await?;
+    let after = json!({ "action": "created", "name": author.name });
+    audit::record(&request, &me, "taxonomy.updated", "author", author.id, after).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.author.created", &[("name", &author.name)])))
 }
@@ -56,18 +65,31 @@ pub async fn edit(Authenticated(me): Authenticated<User>, author: Author) -> lar
 }
 
 /// `PUT /admin/blog/authors/{author}`
-pub async fn update(mut author: Author, Valid(input): Valid<UpdateAuthor>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(me): Authenticated<User>,
+    mut author: Author,
+    form: ValidRequest<UpdateAuthor>,
+) -> laravel::Result<Redirect> {
+    let (input, request) = form.into_parts();
     update_author::handle(&mut author, input).await?;
+    let after = json!({ "action": "updated", "name": author.name });
+    audit::record(&request, &me, "taxonomy.updated", "author", author.id, after).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.author.updated", &[("name", &author.name)])))
 }
 
 /// `DELETE /admin/blog/authors/{author}`
-pub async fn destroy(Authenticated(me): Authenticated<User>, author: Author) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(me): Authenticated<User>,
+    author: Author,
+    request: Request,
+) -> laravel::Result<Redirect> {
     me.authorize(AuthorPolicy::delete, &author).await?;
 
-    let name = author.name.clone();
+    let (id, name) = (author.id, author.name.clone());
     delete_author::handle(author).await?;
+    let after = json!({ "action": "deleted", "name": name });
+    audit::record(&request, &me, "taxonomy.updated", "author", id, after).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.author.deleted", &[("name", &name)])))
 }

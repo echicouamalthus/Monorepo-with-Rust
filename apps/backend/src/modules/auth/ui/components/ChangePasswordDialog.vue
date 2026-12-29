@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * M63 « Changer le mot de passe » (Mon profil) : l'actuel, puis le nouveau deux fois (12
- * caractères au moins, D-055). Les autres sessions se ferment, celle-ci reste ouverte.
+ * M63 « Changer le mot de passe » (Mon profil) : l'actuel, puis le nouveau deux fois (la
+ * longueur minimale de l'organisation, D-055). Les autres sessions se ferment, celle-ci reste ouverte.
  */
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
@@ -9,6 +9,7 @@ import { computed, watch } from 'vue';
 import { BaseButton, BaseIcon, BaseInput, FormDialog } from '@app/ui';
 
 import { useTranslate } from '../../../core/ui/composables/useLocale';
+import { usePasswordMinLength } from '../../../core/ui/composables/useShared';
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -21,7 +22,8 @@ watch(open, (value) => {
     form.clearErrors();
 });
 
-const longEnough = computed(() => form.password.length >= 12);
+const min = usePasswordMinLength();
+const longEnough = computed(() => form.password.length >= min.value);
 const same = computed(() => form.password !== '' && form.password === form.password_confirmation);
 
 function submit() {
@@ -60,7 +62,7 @@ function submit() {
             :conceal-label="t('core.password.conceal')"
             autocomplete="new-password"
             required
-            :label="t('auth.password.new')"
+            :label="t('auth.password.new', { min })"
             :error="tr(form.errors.password)"
         />
         <BaseInput
@@ -75,7 +77,7 @@ function submit() {
         />
         <ul class="flex flex-col gap-1.5 text-xs">
             <li class="flex items-center gap-2" :class="longEnough ? 'text-success' : 'text-text-muted'">
-                <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_length') }}
+                <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_length', { min }) }}
             </li>
             <li class="flex items-center gap-2" :class="same ? 'text-success' : 'text-text-muted'">
                 <BaseIcon name="check" :size="14" />{{ t('auth.reset.rule_same') }}

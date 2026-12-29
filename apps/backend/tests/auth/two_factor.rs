@@ -249,15 +249,15 @@ async fn forgot_password_answers_the_same_and_mails_only_active_accounts(app: Ap
         .await
         .assert_redirect_to("/forgot-password")
         .assert_session_has("forgot_sent", "personne@example.com");
-    assert!(mail.queued::<Notice>().is_empty());
+    assert!(mail.sent::<Notice>().is_empty());
 
     app.post("/forgot-password")
         .form([("email", member.email.to_uppercase().as_str())])
         .await
         .assert_redirect_to("/forgot-password");
-    let queued = mail.queued::<Notice>();
-    assert_eq!(queued.len(), 1);
-    let notice = queued[0].mailable();
+    let sent = mail.sent::<Notice>();
+    assert_eq!(sent.len(), 1);
+    let notice = sent[0].mailable();
     assert_eq!(notice.kind, "forgotten_password");
     assert!(
         notice
@@ -288,7 +288,7 @@ async fn a_reset_link_still_asks_for_the_code(app: Application) -> laravel::Resu
     app.post("/forgot-password")
         .form([("email", member.email.as_str())])
         .await;
-    let url = mail.queued::<Notice>()[0]
+    let url = mail.sent::<Notice>()[0]
         .mailable()
         .button
         .as_ref()

@@ -36,7 +36,7 @@ pub struct StoreTeam {
 /// M31 « Modifier l'équipe » : le responsable est choisi parmi les membres.
 #[laravel::input]
 #[derive(specta::Type)]
-#[validate(authorize(TeamPolicy::update))]
+#[validate(authorize(TeamPolicy::update_team, route("team")))]
 pub struct UpdateTeam {
     #[validate(
         required.message("core.validation.required"),
@@ -59,7 +59,7 @@ pub struct UpdateTeam {
 /// M32 « Ajouter des membres ».
 #[laravel::input]
 #[derive(specta::Type)]
-#[validate(authorize(TeamPolicy::manage_members))]
+#[validate(authorize(TeamPolicy::manage_team_members, route("team")))]
 pub struct AddTeamMembers {
     #[validate(
         bail,

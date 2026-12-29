@@ -1,10 +1,11 @@
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::time::{Dates, Timestamp, ToSpan};
 use laravel::validation::invalid;
-use laravel::{db, mail};
 use serde_json::json;
 
 use crate::modules::auth::access::revoke_access;
+use crate::modules::auth::mail::deliver;
 use crate::modules::auth::{User, UserStatus};
 use crate::modules::core::audit::Origin;
 use crate::modules::settings::{ReferenceList, ReferenceValue};
@@ -64,9 +65,11 @@ pub async fn handle(actor: &User, target: &mut User, input: SuspendUser, origin:
             .await?;
         // « Prévenir par email » : l'avis part une fois la suspension enregistrée.
         if notify {
-            mail::to(&*target)
-                .queue(notices::suspension(target, ends_at, &reason.label_fr, &reason.label_en))
-                .await?;
+            deliver(
+                target,
+                notices::suspension(target, ends_at, &reason.label_fr, &reason.label_en),
+            )
+            .await?;
         }
         Ok(closed)
     })

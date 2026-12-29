@@ -45,7 +45,9 @@ pub async fn teams(
     catalog: Inject<CapabilityCatalog>,
 ) -> laravel::Result<Page> {
     let file = user_file::build_own(&me, Tab::Teams, Some(&session.id())).await?;
-    Ok(contracts::render(user_teams::teams_props(&me, file, &catalog).await?))
+    Ok(contracts::render(
+        user_teams::teams_props(&me, &me, file, &catalog).await?,
+    ))
 }
 
 /// `GET /account/sessions`

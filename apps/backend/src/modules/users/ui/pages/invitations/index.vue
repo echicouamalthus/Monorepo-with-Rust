@@ -12,6 +12,7 @@ import {
     BaseBadge,
     BaseButton,
     BaseIcon,
+    BaseIconButton,
     BaseSelect,
     EmptyState,
     RoleTag,
@@ -195,26 +196,24 @@ function revoke(row: InvitationRow) {
                         </td>
                         <td :class="c.actions">
                             <span class="flex justify-end gap-2">
-                                <BaseButton
+                                <BaseIconButton
                                     v-if="row.can_resend"
                                     variant="ghost"
                                     size="sm"
                                     icon="send"
-                                    :loading="resending === row.id"
+                                    :label="t('users.invitation.resend_hint')"
+                                    :disabled="resending === row.id"
                                     @click="resend(row)"
-                                >
-                                    {{ t('users.invitation.resend') }}
-                                </BaseButton>
-                                <BaseButton
+                                />
+                                <BaseIconButton
                                     v-if="row.can_revoke"
                                     variant="ghost"
                                     size="sm"
                                     icon="x"
                                     class="text-danger"
+                                    :label="t('users.invitation.revoke_hint')"
                                     @click="revoke(row)"
-                                >
-                                    {{ t('users.invitation.revoke') }}
-                                </BaseButton>
+                                />
                             </span>
                         </td>
                     </tr>

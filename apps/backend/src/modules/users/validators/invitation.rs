@@ -1,8 +1,12 @@
 //! S25 (inviter ou créer les comptes), S27 (filtres), S05 (accepter), M23 (réinitialiser), M64 (2FA).
 
 use laravel::hash::Password;
+use laravel::prelude::*;
+use laravel::validation::{Rules, ValidatesRequest};
 
 use crate::modules::auth::Role;
+use crate::modules::auth::validators::length_rule;
+use crate::modules::teams::models::Team;
 use crate::modules::users::policies::UserPolicy;
 
 /// Une adresse de S25 et son téléphone mobile facultatif (D-106).
@@ -52,6 +56,10 @@ pub struct InviteUsers {
     )]
     #[specta(type = Vec<specta_typescript::Number>)]
     pub role_ids: Vec<u64>,
+    /// L'équipe que rejoignent les comptes (facultative).
+    #[validate(exists(Team::id).message("core.validation.exists"), label = "équipe")]
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub team_id: Option<u64>,
 }
 
 /// `GET /admin/users/invitations?search=...&status=...`
@@ -69,7 +77,6 @@ pub struct InvitationFilters {
 /// S05 : l'invité confirme son nom et choisit son mot de passe.
 #[laravel::input]
 #[derive(specta::Type)]
-#[validate(anyone)]
 pub struct AcceptInvitation {
     #[validate(
         required.message("core.validation.required"),
@@ -85,7 +92,6 @@ pub struct AcceptInvitation {
     pub last_name: String,
     #[validate(
         required.message("core.validation.required"),
-        password(min = 12).message("auth.password.too_short?min=12"),
         confirmed.message("auth.password.mismatch"),
         label = "mot de passe"
     )]
@@ -120,4 +126,14 @@ pub struct ResetUserTwoFactor {
     /// Fermer ses sessions et ses jetons tout de suite (coché par défaut).
     #[serde(default)]
     pub sign_out: bool,
+}
+
+impl ValidatesRequest for AcceptInvitation {
+    async fn authorize(_request: &Request) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [length_rule().await?]))
+    }
 }

@@ -3,12 +3,18 @@ use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
 use crate::modules::auth::UserStatus;
+use crate::modules::auth::authz::{team_reach, user_reach};
 use crate::modules::auth::contracts::IssuedPasswords;
 use crate::modules::auth::{Role, User};
 use crate::modules::core::audit::Origin;
+use crate::modules::core::authz::{Capability, Reach};
 use crate::modules::core::contracts;
 use crate::modules::core::i18n::message;
+use crate::modules::core::settings;
 use crate::modules::settings::{ReferenceList, ReferenceValue};
+use crate::modules::teams::TeamsCapability;
+use crate::modules::teams::queries::memberships;
+use crate::modules::users::UsersCapability;
 use crate::modules::users::actions::invite_users::{self, Outcome};
 use crate::modules::users::actions::update_profile;
 use crate::modules::users::contracts::{
@@ -16,7 +22,7 @@ use crate::modules::users::contracts::{
     RoleOption, UserFile, UsersIndexProps, UsersShowProps,
 };
 use crate::modules::users::mockup;
-use crate::modules::users::models::{INVITATION_TTL_DAYS, Invitation, UserProfile};
+use crate::modules::users::models::{Invitation, UserProfile};
 use crate::modules::users::policies::UserPolicy;
 use crate::modules::users::queries::user_file::{self, Tab, reference_option};
 use crate::modules::users::queries::{list_users, user_stats};
@@ -29,33 +35,45 @@ pub async fn index(
     Query(filters): Query<UserFilters>,
 ) -> laravel::Result<Page> {
     me.authorize(UserPolicy::view_any, ()).await?;
+    // « Soi » ou « Équipe » : la liste, ses filtres et ses indicateurs ne comptent que ces comptes.
+    let reach = user_reach(&me, UsersCapability::View.name()).await?;
 
     let requested_roles = filters.role_ids();
     // Un statut inconnu est ignoré : le filtre affiché reste cohérent avec la liste.
     let statuses = filters.statuses();
-    let role_filter = role_filter_options().await?;
+    let role_filter = role_filter_options(&reach).await?;
     // Un id inconnu est ignoré : les cases cochées restent celles de la liste affichée.
     let selected: Vec<u64> = requested_roles
         .into_iter()
         .filter(|id| role_filter.iter().any(|option| option.value == id.to_string()))
         .collect();
-    let users = list_users::handle(filters.search.as_deref(), &selected, &statuses).await?;
-    let stats = user_stats::handle().await?;
+    let team_filter = team_filter_options().await?;
+    let selected_teams: Vec<u64> = filters
+        .team_ids()
+        .into_iter()
+        .filter(|id| team_filter.iter().any(|option| option.value == id.to_string()))
+        .collect();
+    let users = list_users::handle(&reach, filters.search.as_deref(), &selected, &statuses, &selected_teams).await?;
+    let ids: Vec<u64> = users.items().iter().map(|user| user.id).collect();
+    let teams = memberships::names(&ids).await?;
+    let stats = user_stats::handle(&reach, &team_reach(&me, TeamsCapability::View.name()).await?).await?;
 
+    let org = settings::current().await?;
     Ok(contracts::render(UsersIndexProps {
-        users: user_transformer::to_page(&users),
+        users: user_transformer::to_page(&users, &teams),
         search: filters.search,
         selected_roles: selected.iter().map(u64::to_string).collect(),
+        selected_teams: selected_teams.iter().map(u64::to_string).collect(),
         selected_statuses: statuses.iter().map(|status| status.code().to_owned()).collect(),
         role_options: role_filter,
-        status_options: status_filter_options().await?,
-        team_options: team_filter_options(),
+        status_options: status_filter_options(&reach).await?,
+        team_options: team_filter,
         tab_counts: user_stats::tab_counts(&stats),
         stats,
         me: me.id,
         roles: role_options().await?,
-        ttl_days: INVITATION_TTL_DAYS,
-        phone_prefix: mockup::PHONE_PREFIX.to_owned(),
+        ttl_days: org.invitation_ttl_days,
+        phone_prefix: org.phone_prefix.clone(),
         suspension: user_file::suspension_options().await?,
         departure_reasons: ReferenceValue::active_in(ReferenceList::DepartureReasons)
             .await?
@@ -85,7 +103,12 @@ async fn import_template() -> laravel::Result<String> {
         .await?
         .map(|role| role.label)
         .unwrap_or_default();
-    let team = mockup::TEAM_LIST[0].0;
+    let team = memberships::active()
+        .await?
+        .into_iter()
+        .next()
+        .map(|team| team.name)
+        .unwrap_or_default();
     let cell = |text: &str| {
         if text.contains([',', '"', '\n']) {
             format!("\"{}\"", text.replace('"', "\"\""))
@@ -97,9 +120,9 @@ async fn import_template() -> laravel::Result<String> {
         "prenom,nom,email,poste,site,equipe,role,telephone\nAwa,Mensah,awa.mensah@exemple.com,{},{},{},{},{}\n",
         cell(&job_title),
         cell(&site),
-        cell(team),
+        cell(&team),
         cell(&role),
-        mockup::PHONE_PREFIX.to_owned() + "0700000000",
+        settings::current().await?.phone_prefix.clone() + "0700000000",
     ))
 }
 
@@ -112,7 +135,7 @@ fn option(value: impl Into<String>, label: impl Into<String>) -> FilterOption {
 
 /// Les cases du « Filtre Rôles » avec leur nombre de comptes, dans l'ordre de la maquette : le
 /// rôle super d'abord, les rôles métier par libellé, le rôle système attribué à tous à la fin.
-async fn role_filter_options() -> laravel::Result<Vec<CountedOption>> {
+async fn role_filter_options(reach: &Reach) -> laravel::Result<Vec<CountedOption>> {
     let mut roles = Role::query().with_count(Role::users).get().await?;
     roles.sort_by(|a, b| {
         b.is_super
@@ -120,39 +143,58 @@ async fn role_filter_options() -> laravel::Result<Vec<CountedOption>> {
             .then_with(|| a.is_system.cmp(&b.is_system))
             .then_with(|| a.label.cmp(&b.label))
     });
-    Ok(roles
-        .iter()
-        .map(|role| CountedOption {
+    let mut options = Vec::new();
+    for role in &roles {
+        options.push(CountedOption {
             value: role.id.to_string(),
             label: role.label.clone(),
-            count: role.users.count(),
-        })
-        .collect())
-}
-
-/// Les statuts de 05 §7 (clés `users.status.<code>`) et leur nombre de comptes.
-async fn status_filter_options() -> laravel::Result<Vec<CountedOption>> {
-    let mut options = Vec::new();
-    for status in UserStatus::ALL {
-        options.push(CountedOption {
-            value: status.code().to_owned(),
-            label: status.label_key().to_owned(),
-            count: User::query().filter(User::status.eq(status)).count().await?,
+            count: match reach.ids() {
+                Some(ids) => {
+                    User::query()
+                        .filter(User::id.is_in(ids))
+                        .has_where(User::roles, Role::id.eq(role.id))
+                        .count()
+                        .await?
+                }
+                None => role.users.count(),
+            },
         });
     }
     Ok(options)
 }
 
-/// Les équipes de la maquette jusqu'à U4 (D-116) : affichées, leur choix annonce « Bientôt ».
-fn team_filter_options() -> Vec<CountedOption> {
-    mockup::TEAM_LIST
-        .iter()
-        .map(|(name, count)| CountedOption {
-            value: (*name).to_owned(),
-            label: (*name).to_owned(),
-            count: *count,
+/// Les statuts de 05 §7 (clés `users.status.<code>`) et leur nombre de comptes.
+async fn status_filter_options(reach: &Reach) -> laravel::Result<Vec<CountedOption>> {
+    let mut options = Vec::new();
+    for status in UserStatus::ALL {
+        options.push(CountedOption {
+            value: status.code().to_owned(),
+            label: status.label_key().to_owned(),
+            count: match reach.ids() {
+                Some(ids) => User::query().filter(User::id.is_in(ids)),
+                None => User::query(),
+            }
+            .filter(User::status.eq(status))
+            .count()
+            .await?,
+        });
+    }
+    Ok(options)
+}
+
+/// Les cases du filtre Équipes : les équipes actives par nom et leur nombre de membres.
+pub async fn team_filter_options() -> laravel::Result<Vec<CountedOption>> {
+    let teams = memberships::active().await?;
+    let ids: Vec<u64> = teams.iter().map(|team| team.id).collect();
+    let sizes = memberships::sizes(&ids).await?;
+    Ok(teams
+        .into_iter()
+        .map(|team| CountedOption {
+            value: team.id.to_string(),
+            count: sizes.get(&team.id).copied().unwrap_or(0),
+            label: team.name,
         })
-        .collect()
+        .collect())
 }
 
 /// `POST /admin/users` : S25, inviter par e-mail ou créer les comptes tout de suite (D-113).

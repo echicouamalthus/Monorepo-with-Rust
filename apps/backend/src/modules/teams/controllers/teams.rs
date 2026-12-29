@@ -3,12 +3,14 @@ use laravel::inertia::Page;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
-use crate::modules::auth::authz::user_can;
+use crate::modules::auth::authz::{team_reach, user_can, user_reach};
 use crate::modules::auth::{Role, User};
 use crate::modules::core::audit::{AuditLog, Origin};
+use crate::modules::core::authz::{Capability, Reach};
 use crate::modules::core::contracts;
 use crate::modules::core::i18n::message;
 use crate::modules::core::routing::encode;
+use crate::modules::teams::TeamsCapability;
 use crate::modules::teams::actions::{create_team, delete_team, update_team};
 use crate::modules::teams::contracts::{TeamTabCount, TeamView, TeamsIndexProps, TeamsShowProps};
 use crate::modules::teams::models::Team;
@@ -18,12 +20,18 @@ use crate::modules::teams::validators::{DestroyTeam, StoreTeam, TeamsIndexQuery,
 
 const INDEX: &str = "/admin/teams";
 
-/// Les chiffres des onglets du module Utilisateurs (« Utilisateurs · 48 », « Équipes · 7 »).
-async fn tab_counts(teams: u64) -> laravel::Result<Vec<TeamTabCount>> {
+/// Les chiffres des onglets du module Utilisateurs (« Utilisateurs · 48 », « Équipes · 7 »),
+/// chacun dans la portée du lecteur.
+async fn tab_counts(me: &User, teams: u64) -> laravel::Result<Vec<TeamTabCount>> {
+    // `users.view` est déclaré par `users`, que `teams` n'importe pas.
+    let users = match user_reach(me, "users.view").await? {
+        Reach::All => User::query().count().await?,
+        Reach::Only(ids) => ids.len() as u64,
+    };
     Ok(vec![
         TeamTabCount {
             route: "/admin/users".to_owned(),
-            count: User::query().count().await?,
+            count: users,
         },
         TeamTabCount {
             route: INDEX.to_owned(),
@@ -54,16 +62,17 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     me.authorize(TeamPolicy::view, ()).await?;
 
-    let (cards, members) = teams::cards().await?;
+    let reach = team_reach(&me, TeamsCapability::View.name()).await?;
+    let (cards, members) = teams::cards(&reach).await?;
     let count = cards.len() as u64;
     Ok(contracts::render(TeamsIndexProps {
         teams: cards,
         members,
         views: views(),
         form: teams::form_options().await?,
-        can: teams::abilities(&me).await?,
+        can: teams::abilities(&me, None).await?,
         created: query.created,
-        tab_counts: tab_counts(count).await?,
+        tab_counts: tab_counts(&me, count).await?,
     }))
 }
 
@@ -101,7 +110,7 @@ pub async fn show(
     team: Team,
     log: Inject<dyn AuditLog>,
 ) -> laravel::Result<Page> {
-    me.authorize(TeamPolicy::view, ()).await?;
+    me.authorize(TeamPolicy::view_team, &team).await?;
 
     let detail = teams::detail(&team).await?;
     let member_ids: Vec<u64> = detail.members.iter().map(|member| member.id).collect();
@@ -113,7 +122,7 @@ pub async fn show(
         team: detail,
         audit_url,
         form: teams::form_options().await?,
-        can: teams::abilities(&me).await?,
+        can: teams::abilities(&me, Some(&team)).await?,
     }))
 }
 

@@ -1,34 +1,39 @@
 <script setup lang="ts">
 /**
  * M29 « Changer d'équipe » : nouvelle équipe, puis ajouter ou remplacer les équipes actuelles.
- * Les équipes arrivent au lot U4 (D-042) : la fenêtre est celle de la maquette, avec ses équipes
- * (D-116), et son envoi annonce « Bientôt ».
+ * Remplacer retire les comptes de leurs autres équipes, sauf de celles qu'ils dirigent (RG-24).
  */
+import { useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
-import type { UserRow } from '@contracts';
+import type { CountedOption, UserRow } from '@contracts';
 import { BaseButton, BaseRadioGroup, BaseSelect, FormDialog } from '@app/ui';
 
 import { useLocale, useTranslate } from '../../../core/ui/composables/useLocale';
-import { useSoon } from '../../../core/ui/composables/useSoon';
 import { selectionNames } from '../bulk';
 
-const props = defineProps<{ users: UserRow[]; teams: string[] }>();
+const props = defineProps<{ users: UserRow[]; teams: CountedOption[] }>();
 const open = defineModel<boolean>('open', { default: false });
 
-const { t } = useTranslate();
+const { t, tr } = useTranslate();
 const { locale } = useLocale();
-const soon = useSoon();
 const team = ref('');
 const mode = ref('add');
+const form = useForm<{ user_ids: number[]; team_id: number | null; mode: string }>({
+    user_ids: [],
+    team_id: null,
+    mode: 'add',
+});
 watch(open, (value) => {
     if (!value) return;
     team.value = '';
     mode.value = 'add';
+    form.clearErrors();
 });
 
 const plural = (count: number, one: string, many: string) => t(count === 1 ? one : many, { count });
-const teamOptions = computed(() => props.teams.map((name) => ({ value: name, label: name })));
+const teamOptions = computed(() => props.teams.map((option) => ({ value: option.value, label: option.label })));
+const teamName = computed(() => props.teams.find((option) => option.value === team.value)?.label ?? '');
 const current = computed(() => [
     ...new Set(props.users.map((user) => user.team).filter((name): name is string => Boolean(name))),
 ]);
@@ -49,14 +54,16 @@ const modes = computed(() => [
 const submitLabel = computed(() => {
     if (!team.value) return t('users.bulk.team_submit');
     return mode.value === 'add'
-        ? t('users.bulk.team_submit_add', { team: team.value })
-        : t('users.bulk.team_submit_replace', { team: team.value });
+        ? t('users.bulk.team_submit_add', { team: teamName.value })
+        : t('users.bulk.team_submit_replace', { team: teamName.value });
 });
 
 function submit() {
-    if (!team.value) return;
-    soon();
-    open.value = false;
+    if (!team.value || form.processing) return;
+    form.user_ids = props.users.map((user) => user.id);
+    form.team_id = Number(team.value);
+    form.mode = mode.value;
+    form.post('/admin/users/bulk/teams', { preserveScroll: true, onSuccess: () => (open.value = false) });
 }
 </script>
 
@@ -86,9 +93,12 @@ function submit() {
             :options="modes"
             hide-label
         />
+        <p v-if="form.errors.team_id || form.errors.user_ids" class="text-xs text-danger">
+            {{ tr(form.errors.team_id ?? form.errors.user_ids) }}
+        </p>
         <template #footer>
             <BaseButton variant="ghost" @click="open = false">{{ t('core.common.cancel') }}</BaseButton>
-            <BaseButton type="submit" icon="users" :disabled="!team">{{ submitLabel }}</BaseButton>
+            <BaseButton type="submit" icon="users" :disabled="!team || form.processing">{{ submitLabel }}</BaseButton>
         </template>
     </FormDialog>
 </template>

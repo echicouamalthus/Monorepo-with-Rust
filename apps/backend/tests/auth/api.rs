@@ -31,7 +31,11 @@ async fn wrong_credentials_get_no_token(app: Application) -> laravel::Result<()>
         .json(json!({ "email": user.email, "password": "wrong", "device_name": "Pixel" }))
         .await
         .assert_unprocessable()
-        .assert_invalid_messages(&[("email", "auth.login.failed")]);
+        .assert_json(json!({ "error": {
+            "key": "auth.login.failed",
+            "code": "ERR-001",
+            "fields": { "email": ["auth.login.failed"] },
+        } }));
     Ok(())
 }
 

@@ -2,6 +2,7 @@ use laravel::prelude::*;
 
 use crate::modules::auth::User;
 use crate::modules::teams::contracts::TeamCandidate;
+use crate::modules::teams::models::Team;
 use crate::modules::teams::policies::TeamPolicy;
 use crate::modules::teams::queries::candidates;
 use crate::modules::teams::validators::TeamCandidates;
@@ -12,12 +13,13 @@ pub async fn index(
     Authenticated(me): Authenticated<User>,
     Query(lookup): Query<TeamCandidates>,
 ) -> laravel::Result<Json<Vec<TeamCandidate>>> {
-    let allowed = match lookup.team {
-        Some(_) => TeamPolicy::manage_members(&me).await?,
-        None => TeamPolicy::create(&me).await?,
-    };
-    if !allowed {
-        laravel::abort!(403);
+    match lookup.team {
+        Some(id) => {
+            let team = Team::find_or_fail(id).await?;
+            me.authorize(TeamPolicy::manage_team_members, &team).await?;
+        }
+        None if !TeamPolicy::create(&me).await? => laravel::abort!(403),
+        None => {}
     }
     let term = lookup.q.as_deref().map(str::trim).unwrap_or_default();
     Ok(Json(candidates::search(term, lookup.team).await?))

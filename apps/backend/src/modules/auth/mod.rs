@@ -6,6 +6,7 @@ pub mod authz;
 pub mod contracts;
 pub mod controllers;
 pub mod database;
+pub mod enums;
 pub mod guards;
 pub mod mail;
 pub mod models;

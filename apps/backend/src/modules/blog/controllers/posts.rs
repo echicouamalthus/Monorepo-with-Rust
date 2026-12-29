@@ -1,8 +1,11 @@
 use laravel::inertia::Page;
 use laravel::prelude::*;
+use laravel::validation::ValidRequest;
+use serde_json::json;
 
 use crate::modules::auth::User;
 use crate::modules::blog::actions::{create_post, delete_post, update_post};
+use crate::modules::blog::audit;
 use crate::modules::blog::contracts::{
     PostFormOptions, PostsCreateProps, PostsEditProps, PostsIndexProps, StatusOption,
 };
@@ -59,11 +62,18 @@ pub async fn create(Authenticated(me): Authenticated<User>) -> laravel::Result<P
 }
 
 /// `POST /admin/blog/posts`
-pub async fn store(
-    Authenticated(me): Authenticated<User>,
-    Valid(input): Valid<StorePost>,
-) -> laravel::Result<Redirect> {
+pub async fn store(Authenticated(me): Authenticated<User>, form: ValidRequest<StorePost>) -> laravel::Result<Redirect> {
+    let (input, request) = form.into_parts();
     let post = create_post::handle(&me, input).await?;
+    audit::record(
+        &request,
+        &me,
+        "post.created",
+        "post",
+        post.id,
+        json!({ "title": post.title }),
+    )
+    .await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.post.draft_created", &[("title", &post.title)])))
 }
@@ -87,19 +97,34 @@ pub async fn edit(Authenticated(me): Authenticated<User>, post: Post) -> laravel
 pub async fn update(
     Authenticated(me): Authenticated<User>,
     mut post: Post,
-    Valid(input): Valid<UpdatePost>,
+    form: ValidRequest<UpdatePost>,
 ) -> laravel::Result<Redirect> {
+    let (input, request) = form.into_parts();
     update_post::handle(&me, &mut post, input).await?;
+    audit::record(
+        &request,
+        &me,
+        "post.updated",
+        "post",
+        post.id,
+        json!({ "title": post.title }),
+    )
+    .await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.post.saved", &[("title", &post.title)])))
 }
 
 /// `DELETE /admin/blog/posts/{post}`
-pub async fn destroy(Authenticated(me): Authenticated<User>, post: Post) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(me): Authenticated<User>,
+    post: Post,
+    request: Request,
+) -> laravel::Result<Redirect> {
     me.authorize(PostPolicy::delete, &post).await?;
 
-    let title = post.title.clone();
+    let (id, title) = (post.id, post.title.clone());
     delete_post::handle(post).await?;
+    audit::record(&request, &me, "post.deleted", "post", id, json!({ "title": title })).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.post.deleted", &[("title", &title)])))
 }

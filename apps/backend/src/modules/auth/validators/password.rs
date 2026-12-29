@@ -1,12 +1,23 @@
 //! S07 (mot de passe temporaire à remplacer) et S04 (nouveau mot de passe depuis un lien).
 
 use laravel::hash::Password;
+use laravel::prelude::*;
+use laravel::validation::{PasswordRule, Rule, Rules, ValidatesRequest};
 use specta::Type;
+
+use crate::modules::core::i18n::message;
+use crate::modules::core::settings;
+
+/// La longueur minimale d'un nouveau mot de passe, lue dans `auth.password_min_length` (D-055).
+pub async fn length_rule() -> laravel::Result<Rule> {
+    let min = settings::current().await?.password_min_length;
+    Ok(Rule::from(PasswordRule::min(min as usize))
+        .message(message("auth.password.too_short", &[("min", &min.to_string())])))
+}
 
 /// Corps de `PUT /password/change` (S07) : le nom se confirme en même temps (D-114).
 #[laravel::input]
 #[derive(Type)]
-#[validate(authenticated)]
 pub struct ChangeTemporaryPassword {
     #[validate(
         required.message("core.validation.required"),
@@ -22,7 +33,6 @@ pub struct ChangeTemporaryPassword {
     pub last_name: String,
     #[validate(
         required.message("core.validation.required"),
-        password(min = 12).message("auth.password.too_short?min=12"),
         confirmed.message("auth.password.mismatch"),
         label = "mot de passe"
     )]
@@ -33,7 +43,6 @@ pub struct ChangeTemporaryPassword {
 /// Corps de `POST /reset-password` (S04) : le jeton et l'adresse viennent du lien.
 #[laravel::input]
 #[derive(Type)]
-#[validate(anyone)]
 pub struct ResetPassword {
     #[validate(required.message("auth.reset.invalid"))]
     pub token: String,
@@ -46,7 +55,6 @@ pub struct ResetPassword {
     pub email: String,
     #[validate(
         required.message("core.validation.required"),
-        password(min = 12).message("auth.password.too_short?min=12"),
         confirmed.message("auth.password.mismatch"),
         label = "mot de passe"
     )]
@@ -78,7 +86,6 @@ pub struct ForgotPassword {
 /// Corps de `PUT /account/password` (M63) : le mot de passe actuel d'abord.
 #[laravel::input]
 #[derive(Type)]
-#[validate(authenticated)]
 pub struct UpdateOwnPassword {
     #[validate(
         required.message("core.validation.required"),
@@ -89,7 +96,6 @@ pub struct UpdateOwnPassword {
     pub current_password: Password,
     #[validate(
         required.message("core.validation.required"),
-        password(min = 12).message("auth.password.too_short?min=12"),
         confirmed.message("auth.password.mismatch"),
         label = "mot de passe"
     )]
@@ -110,4 +116,34 @@ pub struct ConfirmPassword {
     )]
     #[specta(type = String)]
     pub password: Password,
+}
+
+impl ValidatesRequest for ChangeTemporaryPassword {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [length_rule().await?]))
+    }
+}
+
+impl ValidatesRequest for ResetPassword {
+    async fn authorize(_request: &Request) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [length_rule().await?]))
+    }
+}
+
+impl ValidatesRequest for UpdateOwnPassword {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [length_rule().await?]))
+    }
 }

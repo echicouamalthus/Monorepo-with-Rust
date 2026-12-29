@@ -90,3 +90,16 @@ pub fn capability_specs() -> Vec<CapabilitySpec> {
         .chain(specs::<BlogCapability>())
         .collect()
 }
+
+/// La liste fermée des codes d'audit (05 §5.1) : l'union des `enums::AUDIT_CODES` des modules.
+pub fn audit_codes() -> Vec<&'static str> {
+    [
+        auth::enums::AUDIT_CODES,
+        users::enums::AUDIT_CODES,
+        teams::enums::AUDIT_CODES,
+        rbac::enums::AUDIT_CODES,
+        audit::enums::AUDIT_CODES,
+        blog::enums::AUDIT_CODES,
+    ]
+    .concat()
+}

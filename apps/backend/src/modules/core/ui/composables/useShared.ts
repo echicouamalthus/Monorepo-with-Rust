@@ -10,6 +10,13 @@ export function useShared() {
     return computed(() => page.props);
 }
 
+/** La longueur minimale d'un nouveau mot de passe (`auth.password_min_length`, D-055). */
+export function usePasswordMinLength() {
+    const shared = useShared();
+
+    return computed(() => shared.value.password_min_length);
+}
+
 /** `useCan('admin.access')` : la prop partagée `authz` contient-elle ce droit ? */
 export function useCan(capability: Capability) {
     const shared = useShared();

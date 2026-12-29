@@ -13,6 +13,7 @@ use crate::modules::auth::validators::{ConfirmPassword, ConfirmTwoFactor};
 use crate::modules::core::audit::Origin;
 use crate::modules::core::contracts;
 use crate::modules::core::i18n::message;
+use crate::modules::core::settings;
 
 /// Le flash des codes de secours, montrés une seule fois.
 pub const RECOVERY_CODES_KEY: &str = "recovery_codes";
@@ -99,12 +100,15 @@ pub async fn regenerate(
     Ok(Redirect::back().with(RECOVERY_CODES_KEY, codes))
 }
 
-/// `DELETE /two-factor` (M62) : refusé quand un rôle du compte exige la 2FA (D-117).
+/// `DELETE /two-factor` (M62) : refusé quand l’organisation (RG-17) ou un rôle du compte (D-117) exige la 2FA.
 pub async fn destroy(
     Authenticated(me): Authenticated<User>,
     form: ValidRequest<ConfirmPassword>,
 ) -> laravel::Result<Redirect> {
     let (_, request) = form.into_parts();
+    if settings::current().await?.two_factor_required {
+        laravel::abort!(403, "auth.two_factor.required_by_org");
+    }
     if let Some(role) = two_factor::required_by(&me).await? {
         laravel::abort!(
             403,

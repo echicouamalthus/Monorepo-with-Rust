@@ -433,20 +433,27 @@ Les actions sur **son propre** compte (S60 à S63, MS30, MS31 : profil, mot de p
 
 Format `<objet>.<événement>`. Chaque module les déclare dans `enums/audit_codes.rs` ; le test CA-20 vérifie qu'aucune mutation n'écrit un code hors de cette liste.
 
+La liste ci-dessous est celle que le code émet (`modules::audit_codes()`, mise à jour le 29/12 avec J4b). Les codes *en italique* sont prévus pour des écrans pas encore construits : ils entrent dans `enums/audit_codes.rs` avec leur écran.
+
 | Module | Codes |
 |---|---|
-| auth | `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_changed`, `auth.password_reset_requested`, `auth.password_reset`, `auth.two_factor_enabled`, `auth.two_factor_disabled`, `auth.recovery_codes_regenerated`, `auth.recovery_code_used`, `auth.sso_linked`, `auth.session_revoked`, `auth.token_created`, `auth.token_revoked`, `user.preferences_updated`, `user.profile_updated_self` |
-| users | `user.invited`, `invitation.resent`, `invitation.revoked`, `invitation.accepted`, `invitation.expired`, `user.imported`, `user.updated`, `user.suspended`, `user.deactivated`, `user.reactivated`, `user.suspension_lifted`, `user.sessions_revoked`, `user.password_reset_sent`, `user.impersonation_started`, `user.impersonation_ended` |
-| teams | `team.created`, `team.updated`, `team.default_role_changed`, `team.deleted`, `team.member_added`, `team.member_removed`, `team.lead_changed` |
-| rbac | `role.created`, `role.duplicated`, `role.updated`, `role.deleted`, `role.assigned`, `role.unassigned`, `access_request.sent`, `access_request.granted`, `access_request.refused` |
-| settings | `setting.updated`, `reference_value.created`, `reference_value.updated`, `reference_value.reordered`, `reference_value.activated`, `reference_value.deactivated`, `reference_value.deleted`, `custom_field.created`, `custom_field.updated`, `custom_field.activated`, `custom_field.deactivated`, `custom_field.deleted`, `module.enabled`, `module.disabled` |
-| integrations | `integration.configured`, `integration.tested`, `api_key.created`, `api_key.revoked`, `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.delivery_failed` |
+| auth | `auth.login`, `auth.login_failed`, `auth.logout`, `auth.token_revoked`, `auth.recovery_code_used`, `user.password_changed`, `user.password_reset_requested`, `user.password_reset`, `user.two_factor_enabled`, `user.two_factor_disabled`, `user.recovery_codes_regenerated` ; *`auth.sso_linked`, `auth.token_created`, `user.preferences_updated`* |
+| users | `user.created`, `user.invited`, `user.imported`, `user.updated`, `user.avatar_updated`, `user.avatar_removed`, `user.suspended`, `user.reactivated`, `user.suspension_lifted`, `user.deactivated`, `user.impersonation_started`, `user.impersonation_stopped`, `user.password_reset_sent`, `user.two_factor_reset`, `user.sessions_revoked`, `auth.session_revoked`, `invitation.resent`, `invitation.revoked`, `invitation.accepted`, `invitation.expired`, `role.assigned`, `role.unassigned` |
+| teams | `team.created`, `team.updated`, `team.default_role_changed`, `team.lead_changed`, `team.member_added`, `team.member_removed`, `team.deleted` |
+| rbac | `role.created`, `role.duplicated`, `role.updated`, `role.deleted`, `access_request.sent`, `access_request.granted`, `access_request.refused` |
+| settings | *`setting.updated`, `reference_value.created`, `reference_value.updated`, `reference_value.reordered`, `reference_value.activated`, `reference_value.deactivated`, `reference_value.deleted`, `custom_field.created`, `custom_field.updated`, `custom_field.activated`, `custom_field.deactivated`, `custom_field.deleted`, `module.enabled`, `module.disabled`* |
+| integrations | *`integration.configured`, `integration.tested`, `api_key.created`, `api_key.revoked`, `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.delivery_failed`* |
 | audit | `audit.exported` |
 | blog | `post.created`, `post.updated`, `post.published`, `post.deleted`, `taxonomy.updated` |
 
 Notes :
+- Le module qui **écrit** un code le déclare, même si son préfixe désigne un autre objet. Par exemple `role.assigned`/`role.unassigned` (fiche utilisateur, actions groupées) et `auth.session_revoked` (fermer une session depuis la fiche ou « Mon profil ») sont dans `users`. Les codes sur le compte lui-même (`user.password_*`, `user.two_factor_*`) sont dans `auth`.
+- Changements de nom par rapport à la première version de cette liste : `auth.password_changed` → `user.password_changed`, `auth.password_reset_requested` → `user.password_reset_requested`, `auth.password_reset` → `user.password_reset`, `auth.two_factor_enabled|disabled` → `user.two_factor_enabled|disabled`, `auth.recovery_codes_regenerated` → `user.recovery_codes_regenerated`, `user.impersonation_ended` → `user.impersonation_stopped`. `user.profile_updated_self` n'existe pas : « Mon profil » écrit `user.updated`, comme la fiche ; l'acteur est alors le compte lui-même.
+- Ajoutés : `user.created` (création directe ou mot de passe temporaire, S25), `user.avatar_updated`, `user.avatar_removed` (photo, U3d), `user.two_factor_reset` (D-121).
 - `auth.login`, `auth.login_failed` et `auth.recovery_code_used` sont des lectures, pas des mutations. On les trace quand même pour la sécurité. Ils ne sont donc pas comptés par CA-20 : la règle « exactement une entrée par mutation » s'applique aux mutations.
-- `user.imported` est écrit **une fois par import**, avec dans `after` le nombre de lignes créées et rejetées. Chaque invitation créée écrit aussi `user.invited`. CA-20 tolère donc *n* entrées pour cette route : c'est la seule exception, déclarée dans le test.
+- `user.imported` est écrit **une fois par import**, avec dans `after` le nombre de lignes créées et rejetées. Chaque invitation créée écrit aussi `user.invited`. CA-20 attend donc 1 + *n* entrées pour cette route.
+- Accorder une demande d'accès écrit `access_request.granted` et le `role.assigned` qui en découle : CA-20 attend 2 entrées pour cette route. Ce sont les deux seules exceptions, déclarées dans `tests/audit/ca20.rs`.
+- Retirer une photo absente ne change rien et n'écrit rien.
 - `invitation.expired` et `user.suspension_lifted` ont pour acteur `system`.
 
 ### 5.2 Événements notifiables et webhooks
@@ -460,41 +467,41 @@ Le serveur renvoie la **clé**, que le client traduit (D-036). Le **code** ERR s
 
 | Code | Clé | HTTP | Cas | Règle |
 |---|---|---|---|---|
-| ERR-001 | `auth.failed` | 422 | e-mail (web) ou numéro (mobile) ou mot de passe incorrect, compte sans numéro sur le mobile (message unique) | SEC-09, D-106 |
-| ERR-002 | `auth.throttled` | 429 | trop de tentatives | D-059 |
-| ERR-003 | `auth.suspended` | 403 | compte suspendu | RG-03 |
-| ERR-004 | `auth.not_activated` | 403 | compte encore au statut invité | RG-03 |
-| ERR-005 | `auth.two_factor_invalid` | 422 | code TOTP ou code de secours faux ou déjà utilisé | CA-06 |
-| ERR-006 | `auth.two_factor_required` | 403 | 2FA obligatoire non activée | RG-17 |
+| ERR-001 | `auth.login.failed` | 422 | e-mail (web) ou numéro (mobile) ou mot de passe incorrect, compte sans numéro sur le mobile (message unique) | SEC-09, D-106 |
+| ERR-002 | `auth.login.locked`, `rbac.access.throttled` | 429 | trop de tentatives | D-059 |
+| ERR-003 | `auth.login.suspended` | 403 | compte suspendu | RG-03 |
+| ERR-004 | `auth.login.not_activated` | 403 | compte encore au statut invité | RG-03 |
+| ERR-005 | `auth.two_factor.invalid_code`, `auth.two_factor.invalid_recovery` | 422 | code TOTP ou code de secours faux ou déjà utilisé | CA-06 |
+| ERR-006 | `auth.two_factor.required_by_org`, `auth.two_factor.required_by_role` | 403 | 2FA obligatoire non activée | RG-17 |
 | ERR-007 | `auth.sso_no_account` | 403 | SSO sans compte ni invitation | SEC-10 |
 | ERR-008 | `auth.sso_disabled` | 403 | fournisseur désactivé | FR-004 |
-| ERR-009 | `auth.reset_token_invalid` | 422 | lien de réinitialisation expiré ou déjà utilisé | SEC-09 |
+| ERR-009 | `auth.reset.invalid` | 422 | lien de réinitialisation expiré ou déjà utilisé | SEC-09 |
 | ERR-010 | `auth.mobile_code_invalid` | 422 | code d'échange mobile expiré ou utilisé | D-066 |
-| ERR-011 | `auth.unauthenticated` | 401 | session ou jeton absent ou révoqué | — |
-| ERR-012 | `auth.password_too_short` | 422 | mot de passe trop court | D-055 |
-| ERR-013 | `auth.deactivated` | 403 | compte désactivé | RG-03 |
-| ERR-020 | `authz.forbidden` | 403 | droit ou portée insuffisants | RG-19 |
-| ERR-021 | `authz.last_super_admin` | 409 | l'action supprimerait le dernier super-administrateur actif | RG-08 |
-| ERR-022 | `authz.self_action` | 409 | se suspendre, se désactiver ou retirer ses propres droits d'administration | RG-09 |
-| ERR-023 | `authz.impersonation_forbidden` | 403 | cible avec rôle super, ou impersonation déjà en cours | SEC-13 |
-| ERR-030 | `users.email_taken` | 422 | e-mail déjà utilisé | RG-02 |
-| ERR-031 | `users.invitation_pending` | 422 | invitation déjà en attente pour cette adresse | RG-02 |
-| ERR-032 | `users.invitation_invalid` | 410 | invitation expirée, révoquée ou acceptée | RG-15 |
+| ERR-011 | `core.error.unauthenticated` | 401 | session ou jeton absent ou révoqué | — |
+| ERR-012 | `auth.password.too_short` | 422 | mot de passe trop court | D-055 |
+| ERR-013 | `auth.login.deactivated` | 403 | compte désactivé | RG-03 |
+| ERR-020 | `core.error.forbidden`, `rbac.role.cannot_manage`, `teams.team.assign_required` | 403 | droit ou portée insuffisants | RG-19 |
+| ERR-021 | `users.roles.last_super_admin` | 409 | l'action supprimerait le dernier super-administrateur actif | RG-08 |
+| ERR-022 | `users.roles.cannot_remove_own_admin`, `users.two_factor_reset.cannot_self` | 409 | se suspendre, se désactiver ou retirer ses propres droits d'administration | RG-09 |
+| ERR-023 | `users.impersonation.forbidden`, `users.impersonation.cannot_self`, `users.impersonation.cannot_super_admin`, `users.impersonation.already_active` | 403 | cible avec rôle super, ou impersonation déjà en cours | SEC-13 |
+| ERR-030 | `users.invite.email_taken`, `users.user.email_taken` | 422 | e-mail déjà utilisé | RG-02 |
+| ERR-031 | `users.invite.pending` | 422 | invitation déjà en attente pour cette adresse | RG-02 |
+| ERR-032 | `users.invitation.closed` | 410 | invitation expirée, révoquée ou acceptée | RG-15 |
 | ERR-033 | `users.suspension_reason_required` | 422 | motif absent ou inactif | RG-14 |
-| ERR-034 | `users.import_too_large` | 422 | plus de 1 000 lignes ou plus de 2 Mo | D-057 |
-| ERR-035 | `users.import_bad_format` | 422 | fichier non CSV UTF-8 ou colonnes manquantes | D-057 |
+| ERR-034 | `users.import.too_large`, `users.import.too_heavy` | 422 | plus de 1 000 lignes ou plus de 2 Mo | D-057 |
+| ERR-035 | `users.import.bad_format` | 422 | fichier non CSV UTF-8 ou colonnes manquantes | D-057 |
 | ERR-036 | `users.inherited_role` | 409 | tentative de retirer un rôle hérité | RG-07 |
 | ERR-037 | `users.departure_reason_required` | 422 | désactivation sans motif ou avec un motif inactif | RG-14 |
-| ERR-038 | `users.manager_invalid` | 422 | responsable hiérarchique = l'utilisateur lui-même, ou compte inexistant | RG-25 |
-| ERR-039 | `users.phone_taken` | 422 | numéro de téléphone déjà utilisé par un autre compte | RG-26 |
+| ERR-038 | `users.profile.manager_self` | 422 | responsable hiérarchique = l'utilisateur lui-même, ou compte inexistant | RG-25 |
+| ERR-039 | `users.profile.phone_taken` | 422 | numéro de téléphone déjà utilisé par un autre compte | RG-26 |
 | ERR-040 | `teams.team.name_taken` | 422 | nom d'équipe déjà pris | §3.3 |
 | ERR-041 | `teams.team.confirmation_mismatch` | 422 | nom saisi incorrect pour la suppression | RG-11 |
 | ERR-042 | `teams.team.lead_required` | 422 (T4a : erreur de validation, affichée sur le formulaire ou sous la liste des membres) | retirer le responsable, ou lui ôter ce rôle, sans en avoir désigné un autre | RG-24 |
-| ERR-050 | `rbac.role_in_use` | 409 | rôle attribué ou rôle par défaut d'une équipe | RG-10 |
-| ERR-051 | `rbac.unknown_capability` | 422 | droit non déclaré dans le code | RG-04 |
-| ERR-052 | `rbac.scope_not_allowed` | 422 | portée non admise pour ce droit | §4 |
-| ERR-053 | `rbac.super_role_locked` | 409 | modification des droits d'un rôle super (inutile, il a tout) | RG-05 |
-| ERR-054 | `rbac.system_role_locked` | 409 | supprimer ou renommer un rôle système | RG-10, D-089 |
+| ERR-050 | `rbac.role.still_assigned` | 409 | rôle attribué ou rôle par défaut d'une équipe | RG-10 |
+| ERR-051 | `rbac.role.unknown_capability`, `rbac.access.unknown_capability` | 422 | droit non déclaré dans le code | RG-04 |
+| ERR-052 | `rbac.role.scope_refused` | 422 | portée non admise pour ce droit | §4 |
+| ERR-053 | `rbac.role.super_locked` | 409 | modification des droits d'un rôle super (inutile, il a tout) | RG-05 |
+| ERR-054 | `rbac.role.system_locked`, `rbac.role.system_name_locked` | 409 | supprimer ou renommer un rôle système | RG-10, D-089 |
 | ERR-060 | `settings.value_in_use` | 409 | supprimer une valeur ou un champ déjà utilisé, ou modifier son code | RG-12, RG-13 |
 | ERR-061 | `settings.core_module_locked` | 409 | désactivation d'un module du socle | RG-20 |
 | ERR-062 | `settings.invalid_value` | 422 | valeur hors bornes pour une clé de paramètre | §3.6 |
@@ -503,9 +510,11 @@ Le serveur renvoie la **clé**, que le client traduit (D-036). Le **code** ERR s
 | ERR-071 | `integrations.not_configured` | 409 | envoi sur un canal non configuré | D-043 |
 | ERR-072 | `integrations.api_key_revoked` | 401 | clé API révoquée | RG-16 |
 | ERR-080 | `access.request_duplicate` | 409 | demande identique déjà en attente | D-045 |
-| ERR-090 | `common.not_found` | 404 | ressource absente ou hors portée (on ne révèle pas son existence) | SEC-04 |
-| ERR-091 | `common.validation` | 422 | erreur de validation générique (détail dans `fields`) | — |
-| ERR-099 | `common.server_error` | 500 | erreur inattendue | — |
+| ERR-090 | `core.error.not_found` | 404 | ressource absente ou hors portée (on ne révèle pas son existence) | SEC-04 |
+| ERR-091 | `core.error.validation` | 422 | erreur de validation générique (détail dans `fields`) | — |
+| ERR-099 | `core.error.server` | 500 | erreur inattendue | — |
+
+Les clés suivent la règle des trois segments (`<module>.<objet>.<élément>`, D-036) et sont celles que le code émet ; la correspondance vit dans `core/errors.rs` (`CATALOGUE`). Une ligne qui garde une clé à deux segments (`auth.sso_disabled`…) décrit une erreur pas encore construite : sa clé définitive est fixée avec sa fonctionnalité.
 
 Hors portée = 404 plutôt que 403 pour une ressource précise (fiche d'un utilisateur hors de mes équipes), pour ne pas révéler qu'elle existe. Le 403 reste la réponse pour un écran entier sans droit (E05, demande d'accès possible).
 

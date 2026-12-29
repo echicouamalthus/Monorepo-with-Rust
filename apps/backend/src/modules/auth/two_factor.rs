@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 use totp_rs::{Builder, Secret, Totp};
 
 use super::{RecoveryCode, TwoFactorSecret, User};
+use crate::modules::core::settings;
 
 /// Le nombre de codes de secours remis à l'activation (CA-06).
 pub const RECOVERY_CODES: usize = 10;
@@ -33,6 +34,12 @@ pub async fn is_enabled(user: &User) -> laravel::Result<bool> {
     Ok(secret_of(user)
         .await?
         .is_some_and(|secret| secret.confirmed_at.is_some()))
+}
+
+/// La 2FA est-elle exigée de ce compte : par toute l'organisation (`auth.two_factor_required`,
+/// RG-17) ou par l'un de ses rôles (D-117) ?
+pub async fn required(user: &User) -> laravel::Result<bool> {
+    Ok(settings::current().await?.two_factor_required || required_by(user).await?.is_some())
 }
 
 /// Le premier rôle du compte qui exige la 2FA (D-117), pour le nommer dans S06 et M62.

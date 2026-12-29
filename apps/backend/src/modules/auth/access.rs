@@ -5,10 +5,12 @@ use laravel::auth::RememberToken;
 use laravel::http::{Next, middleware};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::{Dates, ToSpan};
 use serde_json::json;
 
 use super::{ApiToken, SessionRecord, User, UserStatus};
 use crate::modules::core::audit::Origin;
+use crate::modules::core::settings;
 
 /// La clé du refus pour un compte qui n'est pas actif (ERR-003, ERR-004, ERR-013), sinon `None`.
 /// Vérifiée après le mot de passe : un tiers n'apprend rien du statut d'un compte.
@@ -97,4 +99,15 @@ pub async fn require_password_change(request: Request, next: Next) -> laravel::R
         return Ok(Redirect::to("/password/change").into_response());
     }
     Ok(next.run(request).await)
+}
+
+/// `PruneExpiredSessions` (02 §5.3, D-058) : supprime les sessions inactives depuis plus que
+/// `auth.session_idle_minutes`. Renvoie le nombre de sessions supprimées.
+pub async fn prune_idle_sessions() -> laravel::Result<u64> {
+    let idle = settings::current().await?.session_idle_minutes;
+    let cutoff = laravel::now().minus(idle.minutes()).timestamp();
+    SessionRecord::query()
+        .filter(SessionRecord::last_activity.lt(cutoff))
+        .delete()
+        .await
 }

@@ -1,4 +1,4 @@
-//! D-117 : un compte dont un rôle exige la 2FA ne va pas plus loin que S06 tant qu'il ne l'a pas
+//! D-117 : un compte dont un rôle (ou l'organisation, RG-17) exige la 2FA ne va pas plus loin que S06 tant qu'il ne l'a pas
 //! activée. Ici, et non dans `auth`, car l'admin qui navigue au nom d'un compte (U5, module
 //! `users`) n'a pas à activer la 2FA de ce compte à sa place.
 
@@ -24,7 +24,7 @@ pub async fn require_two_factor(request: Request, next: Next) -> laravel::Result
             .iter()
             .any(|allowed| path.starts_with(allowed))
         && let Some(user) = request.user::<User>().await?
-        && two_factor::required_by(&user).await?.is_some()
+        && two_factor::required(&user).await?
         && !two_factor::is_enabled(&user).await?
     {
         return Ok(Redirect::to("/two-factor/setup").into_response());

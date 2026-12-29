@@ -67,8 +67,8 @@ async fn the_reset_link_sets_a_new_password_and_logs_in(app: Application) -> lar
         .inertia(json!({ "method": "link", "sign_out": false }))
         .await
         .assert_redirect_to("/admin/users");
-    let queued = mail.queued::<Notice>();
-    let url = queued[0].mailable().button.as_ref().expect("un bouton").url.clone();
+    let sent = mail.sent::<Notice>();
+    let url = sent[0].mailable().button.as_ref().expect("un bouton").url.clone();
     let path = url.split("/reset-password/").nth(1).expect("le chemin");
     let token = path.split('?').next().expect("le jeton").to_owned();
 

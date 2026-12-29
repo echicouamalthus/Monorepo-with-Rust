@@ -11,8 +11,8 @@ const INVITER: &[&str] = &["admin.access", "users.view", "users.invite"];
 
 /// Le jeton en clair, lu dans le bouton du dernier e-mail d'invitation.
 fn token_of(mail: &mail::MailFake) -> String {
-    let queued = mail.queued::<Notice>();
-    let notice = queued.last().expect("un e-mail").mailable();
+    let sent = mail.sent::<Notice>();
+    let notice = sent.last().expect("un e-mail").mailable();
     assert_eq!(notice.kind, "invitation");
     let url = &notice.button.as_ref().expect("un bouton").url;
     url.rsplit("/invitations/").next().expect("le jeton").to_owned()
@@ -68,10 +68,8 @@ async fn inviting_creates_invited_accounts_and_queues_one_email_each(app: Applic
     assert_eq!(invitation.invited_by, Some(manager.id));
     assert!(invitation.is_open());
 
-    mail.assert_queued_times::<Notice>(2);
-    mail.assert_queued_where::<Notice>(|email| {
-        email.has_to("yann@example.com") && email.mailable().kind == "invitation"
-    });
+    mail.assert_sent_times::<Notice>(2);
+    mail.assert_sent_where::<Notice>(|email| email.has_to("yann@example.com") && email.mailable().kind == "invitation");
     Ok(())
 }
 
@@ -178,7 +176,7 @@ async fn the_invitations_tab_lists_resends_and_revokes(app: Application) -> lara
     assert_eq!(first.status, InvitationStatus::Revoked);
     let second = Invitation::pending_for(zoe.id).await?.expect("une nouvelle");
     assert_ne!(second.id, first.id);
-    mail.assert_queued_times::<Notice>(2);
+    mail.assert_sent_times::<Notice>(2);
 
     app.delete(format!("/admin/users/invitations/{}", second.id))
         .acting_as(&manager)

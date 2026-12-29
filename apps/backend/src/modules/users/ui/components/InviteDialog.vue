@@ -4,23 +4,21 @@
  * chacune (D-106), rôles, puis « Envoyer une invitation par email » (lien valable 7 jours) ou
  * « Créer les comptes maintenant » (mots de passe temporaires montrés ensuite par E24, D-113).
  * Au-delà de deux adresses, les suivantes se replient en « +N autre » (maquette) ; leurs
- * téléphones restent vides tant qu'elles ne sont pas dépliées. Le champ Équipe montre les équipes
- * de la maquette : les équipes arrivent au lot U4 (D-042), un choix annonce « Bientôt » (D-116).
+ * téléphones restent vides tant qu'elles ne sont pas dépliées. Les comptes rejoignent l'équipe
+ * choisie (facultative ; « Aucune équipe » vaut `none`, Reka refusant une valeur vide).
  */
 import { useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 
-import type { RoleOption } from '@contracts';
+import type { CountedOption, RoleOption } from '@contracts';
 import { BaseButton, BaseInput, BaseRadioGroup, BaseSelect, ChipInput, FormDialog } from '@app/ui';
 
 import { useTranslate } from '../../../core/ui/composables/useLocale';
-import { useSoon } from '../../../core/ui/composables/useSoon';
 
-const props = defineProps<{ roles: RoleOption[]; ttlDays: number; phonePrefix: string; teams: string[] }>();
+const props = defineProps<{ roles: RoleOption[]; ttlDays: number; phonePrefix: string; teams: CountedOption[] }>();
 const open = defineModel<boolean>('open', { default: false });
 
 const { t, tr } = useTranslate();
-const soon = useSoon();
 const emails = ref<string[]>([]);
 const expanded = ref(false);
 const phones = reactive<Record<string, string>>({});
@@ -30,7 +28,8 @@ const form = useForm<{
     mode: string;
     entries: { email: string; phone: string | null }[];
     role_ids: number[];
-}>({ mode: 'invite', entries: [], role_ids: [] });
+    team_id: number | null;
+}>({ mode: 'invite', entries: [], role_ids: [], team_id: null });
 
 watch(open, (value) => {
     if (!value) return;
@@ -79,12 +78,11 @@ const fullPhone = (value: string | undefined) => {
     return number.startsWith('+') ? number : `${props.phonePrefix} ${number}`;
 };
 
-const teamChoices = computed(() => props.teams.map((name) => ({ value: name, label: name })));
-watch(team, (value) => {
-    if (!value) return;
-    soon();
-    team.value = '';
-});
+const NO_TEAM = 'none';
+const teamChoices = computed(() => [
+    { value: NO_TEAM, label: t('users.invite.no_team') },
+    ...props.teams.map((option) => ({ value: option.value, label: option.label })),
+]);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const errors = computed(() => form.errors as Record<string, string | undefined>);
@@ -117,6 +115,7 @@ function submit() {
         ...data,
         entries: emails.value.map((email) => ({ email, phone: fullPhone(phones[email]) })),
         role_ids: roleIds.value.map(Number),
+        team_id: team.value && team.value !== NO_TEAM ? Number(team.value) : null,
     })).post('/admin/users', { preserveScroll: true, onSuccess: () => (open.value = false) });
 }
 </script>
@@ -185,6 +184,7 @@ function submit() {
             :label="t('users.invite.team')"
             :options="teamChoices"
             :placeholder="t('users.invite.no_team')"
+            :error="tr(errors.team_id)"
         />
 
         <BaseRadioGroup id="invite-mode" v-model="form.mode" :label="t('users.invite.mode')" :options="modes" />

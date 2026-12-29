@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use laravel::auth::Access;
 use laravel::container::Inject;
 use laravel::prelude::*;
 
@@ -115,6 +116,30 @@ pub async fn team_reach(user: &User, capability: &str) -> laravel::Result<Reach>
         Some(Scope::All) => Reach::All,
         Some(Scope::Own | Scope::Team) => Reach::Only(teams().await?.team_ids(user.id).await?),
     })
+}
+
+/// 403 sans le droit, 404 pour ce qui est hors de sa portée (D-123, CA-14), comme si la fiche
+/// n'existait pas.
+fn access_within(allowed: bool, reach: &Reach, id: u64) -> Access {
+    if !allowed {
+        Access::deny_with_status(403)
+    } else if reach.contains(id) {
+        Access::allow()
+    } else {
+        Access::deny_as_not_found()
+    }
+}
+
+/// `user` peut-il exercer `capability` sur le compte `target_id` ?
+pub async fn user_access(user: &User, capability: &str, target_id: u64) -> laravel::Result<Access> {
+    let allowed = grants_for(user).await?.allows(capability);
+    Ok(access_within(allowed, &user_reach(user, capability).await?, target_id))
+}
+
+/// `user` peut-il exercer `capability` sur l'équipe `team_id` ?
+pub async fn team_access(user: &User, capability: &str, team_id: u64) -> laravel::Result<Access> {
+    let allowed = grants_for(user).await?.allows(capability);
+    Ok(access_within(allowed, &team_reach(user, capability).await?, team_id))
 }
 
 /// L'implémentation du contrat `core::authz::Authorizer`, enregistrée par le provider.

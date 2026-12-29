@@ -21,6 +21,7 @@ import {
     BaseCheckbox,
     BaseIcon,
     BaseIconButton,
+    BaseTooltip,
     EmptyState,
     FilterMultiSelect,
     KpiCard,
@@ -37,7 +38,7 @@ import ConfirmAction from '../../../../core/ui/components/ConfirmAction.vue';
 import type { ConfirmRequest } from '../../../../core/ui/components/confirm';
 import Pagination from '../../../../core/ui/components/Pagination.vue';
 import { useLastSeen } from '../../../../core/ui/composables/useLastSeen';
-import { useTranslate } from '../../../../core/ui/composables/useLocale';
+import { useLocale, useTranslate } from '../../../../core/ui/composables/useLocale';
 import { useCan } from '../../../../core/ui/composables/useShared';
 import { useSoon } from '../../../../core/ui/composables/useSoon';
 import ShellLayout from '../../../../core/ui/layouts/ShellLayout.vue';
@@ -54,12 +55,14 @@ import { statusLabel, statusVariant } from '../../status';
 const props = defineProps<PropsOf<'users/users/index'>>();
 
 const { t, tr } = useTranslate();
+const { locale } = useLocale();
+const listOf = (names: string[]) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names);
 const soon = useSoon();
 const lastSeen = useLastSeen();
 const query = ref(props.search ?? '');
 const selectedRoles = ref<string[]>([...props.selected_roles]);
 const selectedStatuses = ref<string[]>([...props.selected_statuses]);
-const selectedTeams = ref<string[]>([]);
+const selectedTeams = ref<string[]>([...props.selected_teams]);
 type Choice = { value: string; label: string; count: number };
 const translated = (options: Choice[]) => options.map((option) => ({ ...option, label: tr(option.label) }));
 const roleChoices = computed(() => translated(props.role_options));
@@ -83,12 +86,16 @@ const teamSummary = computed(() =>
     summary(teamChoices.value, selectedTeams.value, 'users.filter.all_teams', 'users.filter.teams_many'),
 );
 const filtered = computed(
-    () => Boolean(props.search) || props.selected_roles.length > 0 || props.selected_statuses.length > 0,
+    () =>
+        Boolean(props.search) ||
+        props.selected_roles.length > 0 ||
+        props.selected_statuses.length > 0 ||
+        props.selected_teams.length > 0,
 );
 
 /** « Liste vide » : ce qui ne correspond pas, avec la recherche et les statuts choisis. */
 const emptyText = computed(() => {
-    if (props.selected_roles.length > 0) return t('users.empty.filters');
+    if (props.selected_roles.length > 0 || props.selected_teams.length > 0) return t('users.empty.filters');
     const statuses = labelsOf(statusChoices.value, props.selected_statuses);
     const search = props.search ?? '';
     if (search && statuses.length === 1) return t('users.empty.search_status', { search, status: statuses[0] });
@@ -196,13 +203,7 @@ watch(query, () => {
     clearTimeout(timer);
     timer = setTimeout(applyFilters, 300);
 });
-watch([selectedRoles, selectedStatuses], applyFilters);
-// Les équipes arrivent au lot U4 : le menu s'affiche, son application annonce « Bientôt » (D-116).
-watch(selectedTeams, (value) => {
-    if (value.length === 0) return;
-    soon();
-    selectedTeams.value = [];
-});
+watch([selectedRoles, selectedStatuses, selectedTeams], applyFilters);
 
 function applyFilters() {
     router.get(
@@ -211,6 +212,7 @@ function applyFilters() {
             ...(query.value ? { search: query.value } : {}),
             ...(selectedRoles.value.length ? { roles: selectedRoles.value.join(',') } : {}),
             ...(selectedStatuses.value.length ? { status: selectedStatuses.value.join(',') } : {}),
+            ...(selectedTeams.value.length ? { teams: selectedTeams.value.join(',') } : {}),
         },
         { preserveState: true, replace: true },
     );
@@ -220,6 +222,7 @@ function reset() {
     query.value = '';
     selectedRoles.value = [];
     selectedStatuses.value = [];
+    selectedTeams.value = [];
 }
 
 const impersonable = (user: UserRow) =>
@@ -491,7 +494,21 @@ const bulk =
                                 </RoleTag>
                             </span>
                         </td>
-                        <td :class="[c.cell, 'whitespace-nowrap']">{{ user.team ?? '—' }}</td>
+                        <td :class="[c.cell, 'whitespace-nowrap']">
+                            <span class="inline-flex items-center gap-1.5">
+                                {{ user.team ?? '—' }}
+                                <BaseTooltip
+                                    v-if="user.other_teams.length"
+                                    :label="t('users.user.other_teams', { teams: listOf(user.other_teams) })"
+                                >
+                                    <span
+                                        tabindex="0"
+                                        class="rounded-full border border-border bg-surface-raised px-1.5 text-[11px] font-semibold text-text-muted"
+                                        >{{ t('users.user.more_teams', { count: user.other_teams.length }) }}</span
+                                    >
+                                </BaseTooltip>
+                            </span>
+                        </td>
                         <td :class="c.cell">
                             <BaseBadge :variant="statusVariant[user.status]" dot>{{
                                 t(statusLabel[user.status])
@@ -554,16 +571,12 @@ const bulk =
             :roles="roles"
             :ttl-days="ttl_days"
             :phone-prefix="phone_prefix"
-            :teams="team_options.map((option) => option.label)"
+            :teams="team_options"
         />
         <IssuedPasswordsDialog />
         <ImportDialog v-if="canImport" ref="importer" :ttl-days="ttl_days" :template="import_template" />
         <BulkRoleDialog v-model:open="roleOpen" :users="selectedUsers" :roles="roles" />
-        <BulkTeamDialog
-            v-model:open="teamOpen"
-            :users="selectedUsers"
-            :teams="team_options.map((option) => option.label)"
-        />
+        <BulkTeamDialog v-model:open="teamOpen" :users="selectedUsers" :teams="team_options" />
         <BulkSuspendDialog v-model:open="suspendOpen" :users="selectedUsers" :me="me" :options="suspension" />
         <BulkDeactivateDialog
             v-model:open="deactivateOpen"

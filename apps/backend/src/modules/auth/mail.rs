@@ -1,25 +1,27 @@
 //! Le modèle commun des e-mails (maquette « Socle · E-mails transactionnels ») :
 //! `resources/views/mail/notice.html`, rempli dans la langue du destinataire.
 
-use laravel::mail::{Mailable, Message};
+use laravel::crypt;
+use laravel::mail::{self, Mailable, Message};
+use laravel::queue::{Queueable, job};
 use laravel::time::{Dates, Timestamp};
 use laravel::view::view;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::modules::auth::User;
 use crate::modules::core::i18n::translate;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NoticeButton {
     pub label: String,
     pub url: String,
 }
 
 /// Un e-mail du modèle commun.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Notice {
     /// `invitation`, `password_reset`, `forgotten_password` ou `suspension`.
-    pub kind: &'static str,
+    pub kind: String,
     pub subject: String,
     pub title: String,
     pub paragraphs: Vec<String>,
@@ -37,6 +39,38 @@ impl Mailable for Notice {
             .subject(self.subject.clone())
             .view(view("mail.notice", self)))
     }
+}
+
+/// L'envoi d'un e-mail en arrière-plan (D-067) : 5 tentatives, à 1, 5, 15 puis 60 minutes
+/// d'écart, puis `failed_jobs`. L'e-mail est chiffré dans la file : il peut porter un lien
+/// d'invitation ou de réinitialisation.
+#[derive(Queueable)]
+pub struct SendNotice {
+    pub user_id: u64,
+    pub notice: String,
+}
+
+#[job(tries = 5, backoff = [1.minutes(), 5.minutes(), 15.minutes(), 60.minutes()])]
+impl SendNotice {
+    async fn handle(self) -> laravel::Result<()> {
+        let notice: Notice = crypt::decrypt(&self.notice)?;
+        // Un compte disparu entre-temps n'a plus rien à recevoir.
+        if let Some(user) = User::find(self.user_id).await? {
+            mail::to(&user).send(notice).await?;
+        }
+        Ok(())
+    }
+}
+
+/// Met l'e-mail `notice` en file pour `user`, après la transaction en cours.
+pub async fn deliver(user: &User, notice: Notice) -> laravel::Result<()> {
+    SendNotice {
+        user_id: user.id,
+        notice: crypt::encrypt(&notice)?,
+    }
+    .dispatch()
+    .await?;
+    Ok(())
 }
 
 /// La langue et le nom de l'application, communs à chaque texte.
@@ -61,7 +95,7 @@ impl Writer {
 
     pub fn notice(&self, kind: &'static str, subject: String, title: String) -> Notice {
         Notice {
-            kind,
+            kind: kind.to_owned(),
             subject,
             title,
             paragraphs: Vec::new(),

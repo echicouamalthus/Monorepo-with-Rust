@@ -70,9 +70,14 @@ pub async fn me(Authenticated(user): Authenticated<User>) -> laravel::Result<Jso
 }
 
 /// `POST /api/auth/logout` : révoque seulement le jeton de cette requête.
-pub async fn logout(Authenticated(_user): Authenticated<User>) -> laravel::Result<NoContent> {
+pub async fn logout(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<NoContent> {
     if let Some(token_id) = current_token_id() {
         ApiToken::query().filter(ApiToken::id.eq(token_id)).delete().await?;
+        Origin::from_request(&request, Some(user.id))
+            .entry("auth.token_revoked")
+            .target("user", user.id)
+            .record()
+            .await?;
     }
 
     Ok(NoContent)

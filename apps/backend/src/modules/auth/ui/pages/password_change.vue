@@ -9,11 +9,13 @@ import type { PropsOf } from '@contracts';
 import { BaseButton, BaseIcon, BaseInput } from '@app/ui';
 
 import { useTranslate } from '../../../core/ui/composables/useLocale';
+import { usePasswordMinLength } from '../../../core/ui/composables/useShared';
 import AuthLayout from '../../../core/ui/layouts/AuthLayout.vue';
 
 const props = defineProps<PropsOf<'auth/password_change'>>();
 
 const { t, tr } = useTranslate();
+const passwordMin = usePasswordMinLength();
 const form = useForm({
     first_name: props.first_name,
     last_name: props.last_name,
@@ -73,7 +75,7 @@ function logout() {
                 :conceal-label="t('core.password.conceal')"
                 autocomplete="new-password"
                 required
-                :label="t('users.accept.password')"
+                :label="t('users.accept.password', { min: passwordMin })"
                 :error="tr(form.errors.password)"
             />
             <BaseInput

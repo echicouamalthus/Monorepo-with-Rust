@@ -9,8 +9,9 @@ use laravel::validation::invalid;
 use crate::modules::auth::{Role, User};
 use crate::modules::core::i18n::message;
 use crate::modules::settings::{ReferenceList, ReferenceValue};
+use crate::modules::teams::models::Team;
+use crate::modules::teams::queries::memberships;
 use crate::modules::users::contracts::{ImportColumn, ImportIgnored};
-use crate::modules::users::mockup;
 
 /// Au-delà, le fichier est refusé en bloc (D-057, ERR-034).
 pub const MAX_LINES: usize = 1_000;
@@ -71,6 +72,7 @@ pub struct ImportRow {
     pub job_title_id: Option<u64>,
     pub site_id: Option<u64>,
     pub role_ids: Vec<u64>,
+    pub team_ids: Vec<u64>,
 }
 
 /// Le fichier vérifié : colonnes reconnues, lignes prêtes et lignes ignorées avec leur motif.
@@ -168,6 +170,7 @@ struct Lookups {
     job_titles: Vec<ReferenceValue>,
     sites: Vec<ReferenceValue>,
     roles: Vec<Role>,
+    teams: Vec<Team>,
 }
 
 impl Lookups {
@@ -176,6 +179,7 @@ impl Lookups {
             job_titles: ReferenceValue::active_in(ReferenceList::JobTitles).await?,
             sites: ReferenceValue::active_in(ReferenceList::Sites).await?,
             roles: Role::query().get().await?,
+            teams: memberships::active().await?,
         })
     }
 }
@@ -259,10 +263,10 @@ async fn check_row(
         },
         None => None,
     };
-    // Équipes de la maquette jusqu'à U4 (D-116) : vérifiées, pas encore enregistrées.
+    let mut team_ids = Vec::new();
     for team in value(Field::Teams).into_iter().flat_map(items) {
-        if !mockup::TEAM_LIST.iter().any(|(name, _)| fold(name) == fold(team)) {
-            return match closest_team(team) {
+        let Some(found) = lookups.teams.iter().find(|known| fold(&known.name) == fold(team)) else {
+            return match closest_team(lookups.teams.iter().map(|known| known.name.as_str()), team) {
                 Some(hint) => reject(
                     Field::Teams,
                     "users.import.reason_team_hint",
@@ -270,6 +274,9 @@ async fn check_row(
                 ),
                 None => reject(Field::Teams, "users.import.reason_team", &[("value", team)]),
             };
+        };
+        if !team_ids.contains(&found.id) {
+            team_ids.push(found.id);
         }
     }
     let mut role_ids = Vec::new();
@@ -311,6 +318,7 @@ async fn check_row(
         job_title_id,
         site_id,
         role_ids,
+        team_ids,
     }))
 }
 
@@ -343,11 +351,11 @@ fn looks_like_phone(phone: &str) -> bool {
 }
 
 /// L'équipe la plus proche d'une saisie inconnue (« Achat » → « Achats ? »), à deux lettres près.
-fn closest_team(team: &str) -> Option<&'static str> {
+fn closest_team<'a>(names: impl IntoIterator<Item = &'a str>, team: &str) -> Option<&'a str> {
     let team = fold(team);
-    mockup::TEAM_LIST
-        .iter()
-        .map(|(name, _)| (*name, distance(&fold(name), &team)))
+    names
+        .into_iter()
+        .map(|name| (name, distance(&fold(name), &team)))
         .filter(|(_, distance)| *distance <= 2)
         .min_by_key(|(_, distance)| *distance)
         .map(|(name, _)| name)
@@ -455,7 +463,7 @@ mod tests {
 
     #[test]
     fn an_unknown_team_suggests_the_closest_one() {
-        assert_eq!(closest_team("Financ"), Some("Finance"));
-        assert_eq!(closest_team("Marketing"), None);
+        assert_eq!(closest_team(["Direction", "Finance"], "Financ"), Some("Finance"));
+        assert_eq!(closest_team(["Direction", "Finance"], "Marketing"), None);
     }
 }

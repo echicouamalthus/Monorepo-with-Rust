@@ -36,7 +36,7 @@ pub async fn destroy(
     user: User,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    me.authorize(TeamPolicy::manage_members, ()).await?;
+    me.authorize(TeamPolicy::manage_team_members, &team).await?;
     remove_member::handle(&team, &user, &Origin::from_request(&request, Some(me.id))).await?;
 
     Ok(Redirect::to(teams::url(&team)).with(

@@ -11,6 +11,8 @@ use crate::modules::auth::contracts::IssuedPassword;
 use crate::modules::auth::{Role, User, UserStatus};
 use crate::modules::core::audit::Origin;
 use crate::modules::core::i18n::message;
+use crate::modules::teams::actions::{add_members, may_assign_roles};
+use crate::modules::teams::models::Team;
 use crate::modules::users::invitations;
 use crate::modules::users::models::{Invitation, InvitationStatus};
 use crate::modules::users::validators::InviteUsers;
@@ -79,11 +81,20 @@ pub async fn handle(actor: &User, input: InviteUsers, origin: &Origin) -> larave
         }
         entries.push((email, phone, existing));
     }
+    let team = match input.team_id {
+        Some(id) => Some(Team::find_or_fail(id).await?),
+        None => None,
+    };
+    // D-123, vérifié avant de créer le moindre compte.
+    if team.as_ref().is_some_and(|team| team.default_role_id.is_some()) && !may_assign_roles(origin).await? {
+        invalid!(team_id => "teams.team.assign_required");
+    }
     let roles = Role::query().filter(Role::id.is_in(&input.role_ids)).get().await?;
     let role_labels: Vec<&str> = roles.iter().map(|role| role.label.as_str()).collect();
 
-    db::transaction(async |_| {
+    let (outcome, user_ids) = db::transaction(async |_| {
         let mut issued = Vec::new();
+        let mut user_ids = Vec::new();
         for (email, phone, existing) in &entries {
             let mut user = match existing {
                 Some(user) => user.clone(),
@@ -107,6 +118,7 @@ pub async fn handle(actor: &User, input: InviteUsers, origin: &Origin) -> larave
                 .await?;
             }
             user.roles().sync(&input.role_ids).await?;
+            user_ids.push(user.id);
 
             if create_now {
                 // Une invitation échue de ce compte ne servira plus.
@@ -145,11 +157,16 @@ pub async fn handle(actor: &User, input: InviteUsers, origin: &Origin) -> larave
                     .await?;
             }
         }
-        Ok(if create_now {
+        let outcome = if create_now {
             Outcome::Created(issued)
         } else {
             Outcome::Invited(entries.len())
-        })
+        };
+        Ok((outcome, user_ids))
     })
-    .await
+    .await?;
+    if let Some(team) = &team {
+        add_members::handle(team, &user_ids, origin).await?;
+    }
+    Ok(outcome)
 }

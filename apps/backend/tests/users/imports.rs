@@ -3,6 +3,7 @@
 use app::modules::audit::AuditLogEntry;
 use app::modules::auth::{Role, User, UserStatus};
 use app::modules::settings::{ReferenceList, ReferenceValue};
+use app::modules::teams::models::{Team, TeamMember};
 use app::modules::users::mail::Notice;
 use app::modules::users::models::{Invitation, UserProfile};
 use laravel::http::client::Attachment;
@@ -45,6 +46,7 @@ fn ten_lines() -> String {
 async fn the_preview_lists_columns_ready_lines_and_rejections(app: Application) -> laravel::Result<()> {
     let importer = User::factory().with_role("rh", IMPORTER).create().await?;
     create!(User::factory() { email: "pris@exemple.com" }).await?;
+    create!(Team { name: "Finance" }).await?;
     job_title("Comptable").await?;
     Role::named("accountant", "Comptable", false).await?;
 
@@ -82,6 +84,7 @@ async fn importing_ten_lines_with_two_invalid_invites_eight_people(app: Applicat
     let mail = mail::fake();
     let importer = User::factory().with_role("rh", IMPORTER).create().await?;
     create!(User::factory() { email: "pris@exemple.com" }).await?;
+    let finance = create!(Team { name: "Finance" }).await?;
     let title = job_title("Comptable").await?;
     let accountant = Role::named("accountant", "Comptable", false).await?;
 
@@ -123,8 +126,16 @@ async fn importing_ten_lines_with_two_invalid_invites_eight_people(app: Applicat
         Some(title.id)
     );
     assert!(Invitation::pending_for(first.id).await?.is_some());
+    assert_eq!(
+        TeamMember::query()
+            .filter(TeamMember::team_id.eq(finance.id))
+            .count()
+            .await?,
+        8,
+        "les comptes importés rejoignent l'équipe de leur ligne"
+    );
     assert!(User::first_where(User::email.eq("yann@exemple.com")).await?.is_none());
-    mail.assert_queued_times::<Notice>(8);
+    mail.assert_sent_times::<Notice>(8);
 
     let imported = AuditLogEntry::query()
         .filter(AuditLogEntry::code.eq("user.imported"))
@@ -160,7 +171,7 @@ async fn importing_without_invitation_sends_nothing(app: Application) -> laravel
     assert_eq!((awa.first_name.as_str(), awa.last_name.as_str()), ("Awa", "Mensah"));
     assert_eq!(awa.status, UserStatus::Invited);
     assert!(Invitation::pending_for(awa.id).await?.is_none());
-    mail.assert_queued_times::<Notice>(0);
+    mail.assert_sent_times::<Notice>(0);
     Ok(())
 }
 

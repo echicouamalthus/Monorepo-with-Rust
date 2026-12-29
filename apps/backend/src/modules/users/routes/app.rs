@@ -3,9 +3,9 @@ use laravel::routing::{Action, resource};
 
 use crate::modules::core::routing;
 use crate::modules::users::controllers::{
-    account, bulk_deactivations, bulk_roles, bulk_suspensions, impersonation, import_previews, invitation_renewals,
-    invitations, password_resets, reactivations, sign_outs, suspensions, two_factor_resets, user_activity,
-    user_avatars, user_imports, user_lookups, user_roles, user_sessions, user_teams, users,
+    account, bulk_deactivations, bulk_roles, bulk_suspensions, bulk_teams, impersonation, import_previews,
+    invitation_renewals, invitations, password_resets, reactivations, sign_outs, suspensions, two_factor_resets,
+    user_activity, user_avatars, user_imports, user_lookups, user_roles, user_sessions, user_teams, users,
 };
 
 /// Zone admin : `/admin/users…` (les rôles sont dans `rbac`). Zone app : la fin de l'impersonation,
@@ -23,6 +23,7 @@ pub fn routes(route: &mut Router) {
         route.post("/users/bulk/roles", bulk_roles::store);
         route.post("/users/bulk/suspensions", bulk_suspensions::store);
         route.post("/users/bulk/deactivations", bulk_deactivations::store);
+        route.post("/users/bulk/teams", bulk_teams::store);
         route.get("/users/lookup", user_lookups::index);
         resource!(users).except([Action::Create, Action::Edit, Action::Destroy]);
         route.get("/users/{user}/roles", user_roles::index);
@@ -31,6 +32,7 @@ pub fn routes(route: &mut Router) {
         route.post("/users/{user}/avatar", user_avatars::store);
         route.delete("/users/{user}/avatar", user_avatars::destroy);
         route.get("/users/{user}/teams", user_teams::index);
+        route.post("/users/{user}/teams", user_teams::store);
         route.get("/users/{user}/sessions", user_sessions::index);
         route.delete("/users/{user}/sessions/{session_record}", user_sessions::destroy);
         route.post("/users/{user}/sign-outs", sign_outs::store);

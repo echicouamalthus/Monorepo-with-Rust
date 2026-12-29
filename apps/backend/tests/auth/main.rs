@@ -4,4 +4,5 @@ mod api;
 mod passwords;
 mod status;
 mod two_factor;
+mod upkeep;
 mod web;

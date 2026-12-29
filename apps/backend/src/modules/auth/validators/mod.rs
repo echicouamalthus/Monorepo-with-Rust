@@ -4,6 +4,6 @@ mod two_factor;
 
 pub use login::{ApiLogin, WebLogin};
 pub use password::{
-    ChangeTemporaryPassword, ConfirmPassword, ForgotPassword, ResetLink, ResetPassword, UpdateOwnPassword,
+    ChangeTemporaryPassword, ConfirmPassword, ForgotPassword, ResetLink, ResetPassword, UpdateOwnPassword, length_rule,
 };
 pub use two_factor::{ConfirmTwoFactor, TwoFactorChallenge};

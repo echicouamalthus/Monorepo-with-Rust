@@ -1,12 +1,15 @@
-//! Module `settings` : pour l'instant les listes de référence (05 §3.6, D-086), construites
-//! au minimum pour la fiche utilisateur (D-109). Paramètres et champs personnalisés viendront
-//! avec leurs écrans. Importe `core` et `auth`.
+//! Module `settings` : les listes de référence (05 §3.6, D-086) et les paramètres de
+//! l'organisation (D-078), lus par les autres modules via `core::settings`. Leurs écrans et les
+//! champs personnalisés viendront ensuite. Importe `core` et `auth`.
 
 pub mod database;
+pub mod enums;
 pub mod navigation;
 mod provider;
+mod reader;
 mod references;
 mod routes;
 
 pub use provider::SettingsServiceProvider;
+pub use reader::Setting;
 pub use references::{ReferenceList, ReferenceValue};

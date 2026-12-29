@@ -5,6 +5,7 @@
 //! seul un éditeur (`blog.publish`) le modifie ou le dépublie.
 
 pub mod actions;
+mod audit;
 pub mod content;
 pub mod contracts;
 pub mod controllers;

@@ -690,6 +690,8 @@ export type InviteUsers = {
 	mode: string,
 	entries: InviteEntry[],
 	role_ids?: number[],
+	/**  L'équipe que rejoignent les comptes (facultative). */
+	team_id: number | null,
 };
 
 /**  Un mot de passe temporaire, montré une seule fois (E24, D-114). */
@@ -1145,6 +1147,8 @@ export type SharedProps = {
 	locale: string,
 	/**  Les langues proposées par la bascule FR / EN. */
 	locales: LocaleOption[],
+	/**  `auth.password_min_length` (D-055) : les règles affichées sous les champs mot de passe. */
+	password_min_length: number,
 };
 
 /**  L'utilisateur connecté, tel que le voient toutes les pages (prop partagée `user`) et l'API. */
@@ -1351,10 +1355,11 @@ export type TeamCard = {
 };
 
 /**
- *  Une équipe proposée par « Ajouter à une équipe » (maquette jusqu'à U4) : son rôle par
- *  défaut et les droits qu'il apporterait.
+ *  Une équipe proposée par « Ajouter à une équipe » : son rôle par défaut et les droits qu'il
+ *  apporterait.
  */
 export type TeamChoice = {
+	id: number,
 	name: string,
 	default_role: string | null,
 	gained: string[],
@@ -1432,9 +1437,12 @@ export type TeamMemberRow = {
 	url: string,
 };
 
-/**  Une équipe de l'onglet Équipes (maquette jusqu'à U4). */
+/**  Une équipe de l'onglet Équipes. */
 export type TeamMembershipRow = {
+	id: number,
 	name: string,
+	/**  La fiche de l'équipe (S31). */
+	href: string,
 	members: number,
 	lead: boolean,
 	/**  Date ISO du début de la responsabilité. */
@@ -1675,6 +1683,8 @@ export type UserFilters = {
 	roles: string | null,
 	/**  Codes de statut séparés par des virgules ; absent : tous. */
 	status: string | null,
+	/**  Ids des équipes séparés par des virgules ; absent : toutes. */
+	teams: string | null,
 };
 
 export type UserRow = {
@@ -1683,8 +1693,10 @@ export type UserRow = {
 	email: string,
 	roles: RoleBadge[],
 	avatar_url: string | null,
-	/**  Valeur de la maquette jusqu'aux équipes (U4, D-116). */
+	/**  L'équipe affichée : celle qu'il dirige, sinon la plus ancienne. */
 	team: string | null,
+	/**  Ses autres équipes actives : le « +N » et son infobulle « Aussi dans : … ». */
+	other_teams: string[],
 	status: UserStatus,
 	/**  ISO 8601 ; `null` : jamais connecté. */
 	last_login_at: string | null,
@@ -1729,7 +1741,9 @@ export type UsersIndexProps = {
 	selected_statuses: string[],
 	role_options: CountedOption[],
 	status_options: CountedOption[],
-	/**  Les équipes de la maquette jusqu'à U4 (D-116). */
+	/**  Ids des équipes cochées, en texte ; vide : toutes les équipes. */
+	selected_teams: string[],
+	/**  Les équipes actives (filtre, S25 et M29). */
 	team_options: CountedOption[],
 	stats: UserStats,
 	tab_counts: TabCount[],
@@ -1758,9 +1772,9 @@ export type UsersInvitationsProps = {
 	counts: InvitationCounts,
 	tab_counts: TabCount[],
 	ttl_days: number,
-	/**  Indicatif et équipes proposés par S25 (équipes de la maquette jusqu'à U4). */
+	/**  Indicatif et équipes actives proposés par S25. */
 	phone_prefix: string,
-	teams: string[],
+	teams: CountedOption[],
 	/**  Les rôles proposés par S25, ouvert depuis cet onglet aussi. */
 	roles: RoleOption[],
 };
@@ -1794,6 +1808,13 @@ export type UsersShowProps = {
 export type UsersTeamsProps = {
 	file: UserFile,
 	teams: TeamMembershipRow[],
+	/**
+	 *  Les droits de celui qui regarde : faire entrer dans une équipe (`teams.manage_members`),
+	 *  en responsable (`teams.update`), ouvrir la fiche d'une équipe (`teams.view`).
+	 */
+	can_join: boolean,
+	can_lead: boolean,
+	can_view_team: boolean,
 	team_options: TeamChoice[],
 	capability_labels: CapabilityLabel[],
 };

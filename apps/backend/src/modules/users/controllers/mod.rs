@@ -2,6 +2,7 @@ pub mod account;
 pub mod bulk_deactivations;
 pub mod bulk_roles;
 pub mod bulk_suspensions;
+pub mod bulk_teams;
 pub mod impersonation;
 pub mod import_previews;
 pub mod invitation_acceptance;

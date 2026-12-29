@@ -11,6 +11,7 @@ use crate::modules::auth::User;
 use crate::modules::core::audit::Origin;
 use crate::modules::core::controllers::preferences::locale_of;
 use crate::modules::core::i18n::{translate, translate_message};
+use crate::modules::core::settings;
 
 /// Un champ CSV entre guillemets quand il contient le séparateur, un guillemet ou un saut de ligne.
 fn field(text: &str) -> String {
@@ -35,8 +36,11 @@ pub async fn show(
     let entries = queries::all(&filters).await?;
     let refs: Vec<_> = entries.iter().collect();
     let names = Names::of(&refs).await?;
-    let locale = locale_of(&request);
-    let zone = me.timezone.clone().unwrap_or_else(|| "Africa/Abidjan".to_owned());
+    let locale = locale_of(&request).await?;
+    let zone = match me.timezone.clone() {
+        Some(zone) => zone,
+        None => settings::current().await?.timezone.clone(),
+    };
     let t = |key: &str| translate(locale, key, &[]);
 
     let mut header = vec![

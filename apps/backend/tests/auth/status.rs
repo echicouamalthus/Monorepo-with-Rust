@@ -49,6 +49,7 @@ async fn a_suspended_account_gets_no_api_token(app: Application) -> laravel::Res
     app.post("/api/auth/login")
         .json(json!({ "email": user.email, "password": "password", "device_name": "Pixel" }))
         .await
-        .assert_forbidden();
+        .assert_forbidden()
+        .assert_json(json!({ "error": { "key": "auth.login.suspended", "code": "ERR-003", "fields": {} } }));
     Ok(())
 }

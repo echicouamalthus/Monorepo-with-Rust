@@ -3,10 +3,9 @@
 
 use crate::modules::auth::authz::user_can;
 use crate::modules::auth::{Role, User, UserStatus, two_factor};
-use crate::modules::core::authz::Capability;
 use crate::modules::core::i18n::message;
 use crate::modules::settings::{ReferenceList, ReferenceValue};
-use crate::modules::users::UsersCapability;
+use crate::modules::teams::queries::memberships;
 use crate::modules::users::actions::update_avatar;
 use crate::modules::users::contracts::{
     FileAbilities, FileTab, FileTeam, FilterOption, ReferenceOption, RoleBadge, StatusBanner, SuspensionOptions,
@@ -68,12 +67,12 @@ async fn assemble(
         }
     } else {
         FileAbilities {
-            update: user_can(me, UsersCapability::Update.name()).await?,
-            suspend: !is_me && user_can(me, UsersCapability::Suspend.name()).await?,
-            assign_roles: user_can(me, UsersCapability::AssignRoles.name()).await?,
+            update: UserPolicy::update(me, user).await?.allowed(),
+            suspend: !is_me && UserPolicy::suspend(me, user).await?.allowed(),
+            assign_roles: UserPolicy::assign_roles(me, user).await?.allowed(),
             reset_password: !is_me
                 && user.status == UserStatus::Active
-                && user_can(me, UsersCapability::ResetPassword.name()).await?,
+                && UserPolicy::reset_password(me, user).await?.allowed(),
             reset_two_factor: UserPolicy::reset_two_factor(me, user).await?.allowed(),
         }
     };
@@ -114,11 +113,15 @@ async fn assemble(
         can,
         suspension,
         is_me,
-        team: mockup::membership_of(&user.email).map(|membership| FileTeam {
-            name: membership.team.to_owned(),
-            lead: membership.lead,
-            inherited_role: membership.inherited_role.map(str::to_owned),
-        }),
+        team: memberships::of(user.id)
+            .await?
+            .into_iter()
+            .next()
+            .map(|membership| FileTeam {
+                name: membership.team.name,
+                lead: membership.member.is_lead,
+                inherited_role: membership.default_role,
+            }),
         mfa_enabled: two_factor::is_enabled(user).await?,
         two_factor_required_by: two_factor::required_by(user).await?,
         password_age_days: user.password.is_some().then_some(mockup::PASSWORD_AGE_DAYS),

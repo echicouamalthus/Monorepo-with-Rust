@@ -1,8 +1,11 @@
 use laravel::inertia::Page;
 use laravel::prelude::*;
+use laravel::validation::ValidRequest;
+use serde_json::json;
 
 use crate::modules::auth::User;
 use crate::modules::blog::actions::create_taxonomy;
+use crate::modules::blog::audit;
 use crate::modules::blog::contracts::{TaxonomyKind, TaxonomyProps};
 use crate::modules::blog::models::Tag;
 use crate::modules::blog::policies::TaxonomyPolicy;
@@ -30,18 +33,23 @@ pub async fn index(Authenticated(me): Authenticated<User>) -> laravel::Result<Pa
 }
 
 /// `POST /admin/blog/tags`
-pub async fn store(Valid(input): Valid<StoreTag>) -> laravel::Result<Redirect> {
+pub async fn store(Authenticated(me): Authenticated<User>, form: ValidRequest<StoreTag>) -> laravel::Result<Redirect> {
+    let (input, request) = form.into_parts();
     let tag = create_taxonomy::tag(&input.name).await?;
+    let after = json!({ "action": "created", "name": tag.name });
+    audit::record(&request, &me, "taxonomy.updated", "tag", tag.id, after).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.tag.created", &[("name", &tag.name)])))
 }
 
 /// `DELETE /admin/blog/tags/{tag}` : le tag est retiré des articles.
-pub async fn destroy(Authenticated(me): Authenticated<User>, tag: Tag) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(me): Authenticated<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
     me.authorize(TaxonomyPolicy::manage, ()).await?;
 
-    let name = tag.name.clone();
+    let (id, name) = (tag.id, tag.name.clone());
     tag.delete().await?;
+    let after = json!({ "action": "deleted", "name": name });
+    audit::record(&request, &me, "taxonomy.updated", "tag", id, after).await?;
 
     Ok(Redirect::to(INDEX).with("status", message("blog.tag.deleted", &[("name", &name)])))
 }

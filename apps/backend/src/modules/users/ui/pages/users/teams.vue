@@ -1,15 +1,13 @@
 <script setup lang="ts">
 /**
- * `GET /admin/users/{id}/teams` (S21 · Équipes) : les équipes du compte, son rôle dans chacune et
- * le rôle hérité. Données de la maquette jusqu'au module Équipes (U4, D-116) : « Ajouter à une
- * équipe » ouvre sa fenêtre, dont l'envoi annonce « Bientôt », comme « Voir l'équipe ».
+ * `GET /admin/users/{id}/teams` (S21 · Équipes) : les équipes actives du compte, son rôle dans
+ * chacune et le rôle hérité ; « Ajouter à une équipe » et « Voir l'équipe » selon les droits.
  */
 import { ref } from 'vue';
 
 import type { PropsOf } from '@contracts';
 import { BaseButton, RoleTag } from '@app/ui';
 
-import { useSoon } from '../../../../core/ui/composables/useSoon';
 import { useLocale, useTranslate } from '../../../../core/ui/composables/useLocale';
 import AddTeamDialog from '../../components/AddTeamDialog.vue';
 import UserFileLayout from '../../components/UserFileLayout.vue';
@@ -19,7 +17,6 @@ defineProps<PropsOf<'users/users/teams'>>();
 
 const { t } = useTranslate();
 const { locale } = useLocale();
-const soon = useSoon();
 const adding = ref(false);
 </script>
 
@@ -32,7 +29,7 @@ const adding = ref(false);
                     <p class="text-[13px] text-text-muted">{{ t('users.teams.subtitle') }}</p>
                 </div>
                 <BaseButton
-                    v-if="file.can.update && !file.account && team_options.length"
+                    v-if="can_join && team_options.length"
                     variant="secondary"
                     icon="plus"
                     @click="adding = true"
@@ -44,7 +41,7 @@ const adding = ref(false);
             <ul v-else class="flex flex-col">
                 <li
                     v-for="team in teams"
-                    :key="team.name"
+                    :key="team.id"
                     class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-8 rounded-xl bg-surface-raised px-4 py-3.5"
                 >
                     <span class="flex min-w-0 items-center gap-3">
@@ -78,14 +75,15 @@ const adding = ref(false);
                         <RoleTag v-if="team.inherited_role">{{ team.inherited_role }}</RoleTag>
                         <span v-else class="text-text-muted">—</span>
                     </span>
-                    <BaseButton variant="ghost" size="sm" icon="arrow-right" @click="soon">
+                    <BaseButton v-if="can_view_team" variant="ghost" size="sm" icon="arrow-right" :href="team.href">
                         {{ t('users.teams.view') }}
                     </BaseButton>
+                    <span v-else aria-hidden="true" />
                 </li>
             </ul>
             <p
                 v-for="team in teams.filter((item) => item.inherited_role)"
-                :key="`hint-${team.name}`"
+                :key="`hint-${team.id}`"
                 class="border-t border-border pt-4 text-xs text-text-muted"
             >
                 {{
@@ -99,7 +97,13 @@ const adding = ref(false);
         </section>
 
         <template #dialogs>
-            <AddTeamDialog v-model:open="adding" :file="file" :options="team_options" :labels="capability_labels" />
+            <AddTeamDialog
+                v-model:open="adding"
+                :file="file"
+                :options="team_options"
+                :labels="capability_labels"
+                :can-lead="can_lead"
+            />
         </template>
     </UserFileLayout>
 </template>

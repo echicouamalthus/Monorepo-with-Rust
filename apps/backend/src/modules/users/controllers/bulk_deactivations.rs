@@ -3,9 +3,12 @@
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
+use crate::modules::auth::authz::user_reach;
 use crate::modules::auth::{User, UserStatus};
 use crate::modules::core::audit::Origin;
+use crate::modules::core::authz::Capability;
 use crate::modules::core::i18n::message;
+use crate::modules::users::UsersCapability;
 use crate::modules::users::actions::deactivate_user;
 use crate::modules::users::guards;
 use crate::modules::users::validators::BulkDeactivateUsers;
@@ -19,10 +22,13 @@ pub async fn store(
     let (input, request) = form.into_parts();
     let origin = Origin::from_request(&request, Some(me.id));
     let users = User::query().filter(User::id.is_in(&input.user_ids)).get().await?;
+    // Hors de la portée de `users.suspend` : laissé de côté comme un compte inéligible.
+    let reach = user_reach(&me, UsersCapability::Suspend.name()).await?;
 
     let mut done = 0;
     for mut user in users {
-        if user.id == me.id
+        if !reach.contains(user.id)
+            || user.id == me.id
             || !matches!(user.status, UserStatus::Active | UserStatus::Suspended)
             || guards::is_last_active_super(&user).await?
         {

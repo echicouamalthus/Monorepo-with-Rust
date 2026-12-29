@@ -1,13 +1,16 @@
+use std::collections::HashMap;
+
 use laravel::pagination::Paginator;
 
 use crate::modules::auth::User;
 use crate::modules::core::contracts::PageOf;
 use crate::modules::users::actions::update_avatar;
 use crate::modules::users::contracts::{RoleBadge, UserRow};
-use crate::modules::users::mockup;
 
-/// Une ligne de la liste (`roles` doit être chargé).
-pub fn to_list(user: &User) -> UserRow {
+/// Une ligne de la liste (`roles` doit être chargé) ; `teams` donne les équipes de chaque compte,
+/// l'équipe affichée en premier.
+pub fn to_list(user: &User, teams: &HashMap<u64, Vec<String>>) -> UserRow {
+    let mut names = teams.get(&user.id).cloned().unwrap_or_default().into_iter();
     UserRow {
         id: user.id,
         name: user.name.clone(),
@@ -23,12 +26,13 @@ pub fn to_list(user: &User) -> UserRow {
                 is_system: role.is_system,
             })
             .collect(),
-        team: mockup::team_of(&user.email).map(str::to_owned),
+        team: names.next(),
+        other_teams: names.collect(),
         status: user.status,
         last_login_at: user.last_login_at,
     }
 }
 
-pub fn to_page(users: &Paginator<User>) -> PageOf<UserRow> {
-    PageOf::new(users, to_list)
+pub fn to_page(users: &Paginator<User>, teams: &HashMap<u64, Vec<String>>) -> PageOf<UserRow> {
+    PageOf::new(users, |user| to_list(user, teams))
 }

@@ -1873,6 +1873,215 @@ Puis dis-moi « vérifie J1a ».
 
 ---
 
+## Étape J1b-1 — Les vraies équipes dans les écrans utilisateurs (LIV-2)
+
+Les équipes de la maquette disparaissent des écrans utilisateurs : tout vient des équipes créées dans **Équipes**. Seules les équipes actives comptent.
+- **S20** : la colonne « Équipe » montre l'équipe que la personne dirige, sinon la plus ancienne (le « +N » pour plusieurs équipes viendra avec la maquette). Le filtre Équipes filtre vraiment, et l'en-tête compte les vraies équipes.
+- **Fiche › Équipes** : toutes ses équipes actives ; « Voir l'équipe » ouvre la fiche de l'équipe ; « Ajouter à une équipe » l'y fait entrer (choisir « Responsable » remplace l'ancien et demande le droit de modifier l'équipe).
+- **M29 « Changer d'équipe »** : « Ajouter » garde ses équipes ; « Remplacer » les lui fait quitter, sauf celles qu'elle dirige (RG-24).
+- **S25 et import CSV** : les comptes rejoignent l'équipe choisie (ou celles de leur ligne).
+- **D-123** : faire entrer quelqu'un dans une équipe qui a un rôle par défaut demande aussi « Attribuer des rôles » ; pour S25 et l'import, c'est vérifié avant de créer le moindre compte.
+- Le menu du compte et la recherche Ctrl K montrent aussi la vraie équipe.
+
+**Base de données** : rien à migrer.
+
+**À faire**, dans `apps\backend` : les contrats ont changé, **arrête puis relance `bun run dev`**. Puis :
+```powershell
+cargo test
+bun run check
+```
+Attendu : 182 tests Rust (5 nouveaux dans `users`, fichier `teams.rs`) ; 0 liste en dur, 1655 clés.
+
+**Essai dans le navigateur** (connecté en administrateur) :
+- **Utilisateurs** : la colonne Équipe montre les équipes de démo ; coche **Finance** dans le filtre Équipes : seuls ses membres restent ;
+- ouvre la fiche de Kofi › **Équipes** : Finance (responsable) ; clique **Voir l'équipe**, puis reviens et **Ajouter à une équipe** › Ventes : le toast confirme et Ventes apparaît ;
+- coche deux comptes dans la liste › **Changer d'équipe** › Support › **Remplacer** : ils ne sont plus que dans Support (sauf une équipe qu'ils dirigent) ;
+- **Inviter** une adresse de test en choisissant une équipe : le compte invité apparaît dans cette équipe.
+
+Puis dis-moi « vérifie J1b-1 ».
+
+- [ ] Étape J1b-1 OK
+
+---
+
+## Étape J1b-2 — Les portées « Équipe » et « Soi » (LIV-2)
+
+Un droit donné en portée **Équipe** (ou **Soi**) dans **Roles · Éditeur** n'atteint plus que les membres de ses équipes (ou soi-même) :
+- **Users · Liste** : la liste, les quatre indicateurs, les compteurs des filtres et des onglets ne comptent que les comptes atteints ;
+- **Recherche Ctrl K** : les personnes hors portée n'apparaissent pas ;
+- **Users · Fiche** (et ses onglets) : un compte hors portée répond **Page introuvable** (404), comme s'il n'existait pas ; sans le droit du tout, c'est toujours **Accès refusé** (403) ;
+- les actions de la fiche (suspendre, réinitialiser le mot de passe, rôles, sessions…) suivent la portée de leur propre droit ;
+- **Users · Actions groupées** : les comptes hors portée sont laissés de côté, comme un compte inéligible ; « Changer d'équipe » ne retire que des équipes que l'on gère ;
+- **Users · Équipes** : seules ses équipes sont listées ; **Users · Équipe · Finance** (la fiche d'une autre équipe), **Modifier**, **Ajouter des membres** et **Retirer un membre** répondent 404 hors portée.
+
+**Base de données** : rien à migrer. Les contrats n'ont pas changé : pas besoin de relancer `bun run dev`.
+
+**À faire**, dans `apps\backend` :
+```powershell
+cargo test
+```
+Attendu : 185 tests Rust (3 nouveaux dans `users`, fichier `scopes.rs`).
+
+**Essai dans le navigateur** :
+- en administrateur, ouvre **Roles · Éditeur** sur le rôle de Mariam Traoré (Support) et règle **Utilisateurs › Voir** et **Équipes › Voir** sur la portée **Équipe** (ajoute ces droits s'il ne les a pas, avec l'accès à l'administration) ;
+- connecte-toi avec `mariam.traore@mzgroupe.ci` / `password` : **Users · Liste** ne montre que les membres de Support (et elle) ; **Users · Équipes** ne montre que Support ;
+- recopie dans la barre d'adresse l'adresse de la fiche d'un compte d'une autre équipe (par exemple celle de Kofi, `/admin/users/<id>`) : **Page introuvable** ;
+- remets ensuite le rôle comme avant.
+
+Puis dis-moi « vérifie J1b-2 ».
+
+- [ ] Étape J1b-2 OK
+
+---
+
+## Étape J1b-3 — Le « +N » des équipes dans « Users · Liste »
+
+Maquette : « Users · Liste » (Ibrahim Sow, « Technique +1 ») et le nouvel écran « Interactions · Plusieurs équipes ».
+Une personne membre de plusieurs équipes actives affiche, dans la colonne « Équipe », l'équipe qu'elle dirige (sinon la plus ancienne) suivie d'une pastille **+N** ; au survol (ou au clavier), l'infobulle dit **« Aussi dans : … »**.
+
+**Base de données** : rien à migrer. Les contrats ont changé : **arrête puis relance `bun run dev`**.
+
+**À faire**, dans `apps\backend` :
+```powershell
+cargo test
+bun run check
+```
+Attendu : 185 tests Rust ; 0 liste en dur, 1657 clés.
+
+**Essai dans le navigateur** (en administrateur) :
+- ouvre la fiche d'Ibrahim Sow › **Équipes** › **Ajouter à une équipe** › Support ;
+- reviens sur **Users · Liste** : sa ligne affiche « Technique +1 » ; passe la souris sur « +1 » : « Aussi dans : Support » ;
+- retire-le ensuite de Support depuis la fiche de l'équipe si tu veux revenir à l'état de démo.
+
+Puis dis-moi « vérifie J1b-3 ».
+
+- [ ] Étape J1b-3 OK
+
+---
+
+## Étape J2 — Les paramètres de l'organisation (LIV-2)
+
+Pas d'écran nouveau : Paramètres › Général, Apparence et Authentification viendront avec leur maquette. Cette étape crée la table `settings` et fait lire aux écrans existants ce qui était écrit en dur. Sans aucun réglage enregistré, **rien ne change à l'écran**.
+
+Ce qui lit désormais un réglage (valeur par défaut entre parenthèses) :
+- la durée d'un lien d'invitation, dans « Users · Inviter » et « Users · Invitations en attente » (7 jours) ;
+- l'indicatif du téléphone de « Users · Inviter » et du modèle CSV de l'import (Côte d'Ivoire, +225) ;
+- la longueur minimale d'un nouveau mot de passe, et le texte « Au moins N caractères » sous les champs (12, jamais moins de 8) ;
+- la langue et le thème d'un visiteur qui n'a pas encore choisi (français, sombre) ;
+- la double authentification pour tous les comptes (non) : si elle est exigée, chacun est envoyé sur l'activation, et « Désactiver » est refusé.
+
+**Base de données** : une migration nouvelle. Les contrats ont changé : **arrête `bun run dev`**, puis dans `apps\backend` :
+```powershell
+laravel migrate
+bun run dev
+```
+
+**À faire**, dans `apps\backend` (dans un autre terminal) :
+```powershell
+cargo test
+bun run check
+```
+Attendu : 192 tests Rust ; 0 liste en dur, 1659 clés.
+
+**Essai dans le navigateur** (facultatif, puis on remet tout comme avant) :
+1. Depuis la racine du projet, enregistre une durée de 14 jours et une longueur de 16 caractères :
+   ```powershell
+   docker compose exec postgres psql -U laravel -d laravel -c "INSERT INTO settings (key, value) VALUES ('auth.invitation_ttl_days', '14'), ('auth.password_min_length', '16');"
+   ```
+2. En administrateur, ouvre **Users · Liste › Inviter** : le lien est valable **14 jours**. Ouvre **Mon profil › Changer le mot de passe** : le champ dit « 16 caractères minimum » et un mot de passe de 12 caractères est refusé.
+3. Remets les valeurs par défaut :
+   ```powershell
+   docker compose exec postgres psql -U laravel -d laravel -c "DELETE FROM settings;"
+   ```
+
+Puis dis-moi « vérifie J2 ».
+
+- [ ] Étape J2 OK
+
+---
+
+## Étape J3 — Un seul format d'erreur pour l'API (LIV-2)
+
+Pas d'écran : cela concerne l'API utilisée par l'app mobile (`/api/...`). Toute erreur y répond maintenant avec le même format :
+```json
+{ "error": { "key": "auth.login.failed", "code": "ERR-001", "fields": { "email": ["auth.login.failed"] } } }
+```
+- `key` : la clé de traduction, que l'app traduit elle-même ;
+- `code` : le numéro du catalogue des erreurs (05 §6), pour le support et les tests ;
+- `fields` : les erreurs champ par champ d'un formulaire (vide sinon).
+
+Le web ne change pas : pages d'erreur et erreurs sous les champs comme avant.
+
+**Base de données** : rien à migrer. Les contrats n'ont pas changé.
+
+**À faire**, dans `apps\backend` :
+```powershell
+cargo test
+bun run check
+```
+Attendu : 197 tests Rust ; 0 liste en dur, 1665 clés.
+
+**Essai** (facultatif, avec `bun run dev` lancé), dans PowerShell :
+```powershell
+curl.exe -s -H "Accept: application/json" http://127.0.0.1:8000/api/me
+curl.exe -s -H "Accept: application/json" -H "Content-Type: application/json" -d '{\"email\":\"admin@example.com\",\"password\":\"faux\",\"device_name\":\"essai\"}' http://127.0.0.1:8000/api/auth/login
+```
+Attendu : `{"error":{"key":"core.error.unauthenticated","code":"ERR-011","fields":{}}}`, puis `{"error":{"key":"auth.login.failed","code":"ERR-001","fields":{"email":["auth.login.failed"]}}}`.
+
+Puis dis-moi « vérifie J3 ».
+
+- [ ] Étape J3 OK
+
+---
+
+## Étape J4a — Masquage des secrets, purge des sessions, réessais des e-mails (LIV-2)
+
+Pas d'écran nouveau. Trois mécanismes de fond :
+- **Journal d'audit** : un mot de passe, un jeton, un secret ou des codes de secours qui entreraient dans le détail d'une entrée sont remplacés par `***` **avant** l'écriture en base (02 §5.2). L'écran « Audit · Détail » les montrait déjà masqués ; désormais ils ne sont plus du tout stockés.
+- **Sessions** : une tâche quotidienne supprime les sessions inactives depuis plus de 120 minutes (réglage `auth.session_idle_minutes`, D-058).
+- **E-mails** (invitation, réinitialisation, mot de passe oublié, suspension) : un envoi qui échoue est retenté **5 fois**, à 1, 5, 15 puis 60 minutes d'écart, puis rangé dans `failed_jobs` (D-067). Avant, c'était 3 tentatives (10 s, puis 1 min).
+
+**Base de données** : rien à migrer. Les contrats n'ont pas changé. **Relance `bun run dev`** pour que la file d'attente connaisse le nouvel envoi.
+
+**À faire**, dans `apps\backend` :
+```powershell
+cargo test
+bun run check
+```
+Attendu : 202 tests Rust ; 0 liste en dur, 1665 clés.
+
+**Essai dans le navigateur** (en administrateur) : **Users · Liste › Inviter** une adresse de test ; l'e-mail arrive dans Mailpit (http://localhost:8026) comme avant.
+
+Puis dis-moi « vérifie J4a ».
+
+- [ ] Étape J4a OK
+
+---
+
+## Étape J4b — Tout ce qui modifie est tracé (CA-20, LIV-2)
+
+Pas d'écran nouveau. Le journal d'audit couvre désormais **toutes** les actions qui modifient quelque chose :
+- **Blog** : créer, modifier, publier, dépublier, supprimer un article (`post.*`) ; créer, modifier, supprimer une catégorie, un tag ou un auteur (`taxonomy.updated`).
+- **Déconnexion** : se déconnecter (`auth.logout`) et révoquer un jeton mobile (`auth.token_revoked`).
+- Chaque module déclare sa **liste fermée** de codes d'audit (`enums/audit_codes.rs`) ; un code hors liste fait échouer les tests.
+- Un **harnais de test** (`tests/audit/ca20.rs`) liste toutes les routes qui modifient, chacune « tracée » ou « exemptée avec sa raison » (préférences d'affichage, connexion, aperçu d'import…), puis appelle chaque route tracée et vérifie qu'elle écrit **exactement une** entrée. Une nouvelle route non classée fait échouer les tests.
+
+**Base de données** : rien à migrer. Les contrats n'ont pas changé ; pas besoin de relancer `bun run dev`.
+
+**À faire**, dans `apps\backend` :
+```powershell
+cargo test
+```
+Attendu : 205 tests Rust, dont 3 nouveaux dans `audit` (`ca20::…`).
+
+**Essai dans le navigateur** (en administrateur) : dans le blog, crée puis publie un article ; ouvre **Audit · Journal** : les deux actions y figurent. (Elles s'affichent pour l'instant avec une phrase générique : leurs libellés viendront avec le journal du blog.)
+
+Puis dis-moi « vérifie J4b ».
+
+- [ ] Étape J4b OK
+
+---
+
 ## Étapes suivantes
 
 Suivre `docs/08_PLAN_CONSTRUCTION_NITRO.md` : étape I = LIV-1 (portage Vue), puis J à P. Le backlog `docs/09_BACKLOG_PRODUIT_NITRO.md` donne l'ordre des stories, et le journal des points d'arrêt (08 §4) doit être rempli à chaque « vérifie LIV-n ».

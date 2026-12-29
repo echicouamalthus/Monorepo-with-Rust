@@ -2,7 +2,6 @@
 //! (E24, D-114), et au besoin sa double authentification (D-121).
 
 use laravel::auth::Passwords;
-use laravel::mail;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 use serde_json::json;
@@ -10,7 +9,7 @@ use serde_json::json;
 use crate::modules::auth::User;
 use crate::modules::auth::access::revoke_access;
 use crate::modules::auth::contracts::IssuedPasswords;
-use crate::modules::auth::mail::{RESET_LINK_MINUTES, reset_url};
+use crate::modules::auth::mail::{RESET_LINK_MINUTES, deliver, reset_url};
 use crate::modules::auth::two_factor;
 use crate::modules::core::audit::Origin;
 use crate::modules::core::i18n::message;
@@ -63,9 +62,7 @@ pub async fn store(
     passwords
         .send_reset_link_with(&email, async |account, token| {
             let url = reset_url(&token, &email);
-            mail::to(&account)
-                .queue(notices::password_reset(&account, url, RESET_LINK_MINUTES))
-                .await
+            deliver(&account, notices::password_reset(&account, url, RESET_LINK_MINUTES)).await
         })
         .await?;
     let closed = if input.sign_out {

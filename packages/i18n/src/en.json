@@ -88,6 +88,12 @@
             "description": "Admin area: temporary page of the core module."
         },
         "error": {
+            "unauthenticated": "Sign in to continue.",
+            "not_found": "This item could not be found.",
+            "method_not_allowed": "This action is not possible here.",
+            "validation": "Some information is not valid.",
+            "throttled": "Too many attempts. Try again in a moment.",
+            "request": "The request could not be completed.",
             "back_home": "Back to home",
             "forbidden": "You do not have access to this page.",
             "expired": "The page has expired, please reload it.",
@@ -264,7 +270,7 @@
             "dialog_title": "Change password",
             "dialog_desc": "After saving, your other sessions are closed. This one stays open.",
             "current": "Current password",
-            "new": "New password (at least 12 characters)",
+            "new": "New password (at least {min} characters)",
             "confirm": "Confirm password",
             "save": "Save"
         },
@@ -278,7 +284,7 @@
             "panel_lead": "Once saved, all your other sessions are closed.",
             "back": "Back to sign in",
             "password": "New password",
-            "rule_length": "At least 12 characters",
+            "rule_length": "At least {min} characters",
             "rule_same": "Both entries match",
             "submit": "Save and sign in",
             "request_new": "Ask for a new link"
@@ -300,6 +306,7 @@
             "invalid_recovery": "This recovery code isn't valid or has already been used.",
             "expired": "The verification has expired. Sign in again.",
             "not_enabled": "Two-factor authentication isn't turned on.",
+            "required_by_org": "Your organization requires two-factor authentication for every account.",
             "required_by_role": "Your role “{role}” requires two-factor authentication.",
             "disabled": "Two-factor authentication turned off.",
             "enabled": "Two-factor authentication turned on",
@@ -400,7 +407,9 @@
             "import": "Import",
             "range": "{from}–{to} of {total} users",
             "edit_roles": "Edit roles",
-            "no_match_hint": "Change the search or the filters."
+            "no_match_hint": "Change the search or the filters.",
+            "other_teams": "Also in: {teams}",
+            "more_teams": "+{count}"
         },
         "role": {
             "system": "System role"
@@ -798,11 +807,12 @@
             "sent": "Sent",
             "expires": "Expires",
             "by": "by {name}",
-            "resend": "Resend",
             "revoke": "Revoke",
             "revoke_title": "Revoke the invitation for {email}?",
             "revoke_description": "The link sent will stop working. You can invite this address again. The action is recorded in the audit log.",
-            "footer": "{count} invitations · Resending extends validity by {days} days and sends a new link; the old link stops working."
+            "footer": "{count} invitations · Resending extends validity by {days} days and sends a new link; the old link stops working.",
+            "resend_hint": "Resend the invitation",
+            "revoke_hint": "Revoke the invitation"
         },
         "invitation_status": {
             "pending": "Pending",
@@ -820,7 +830,7 @@
             "last_name": "Last name",
             "email": "Email address",
             "email_hint": "Address set by the invitation.",
-            "password": "Password (12 characters minimum)",
+            "password": "Password ({min} characters minimum)",
             "password_confirmation": "Confirm the password",
             "expires": "Invitation valid until {date}",
             "submit": "Create my account",
@@ -1032,7 +1042,10 @@
             "deactivate_submit_many": "Deactivate {count} accounts",
             "deactivated_one": "{count} account deactivated.",
             "deactivated_many": "{count} accounts deactivated.",
-            "nothing_done": "No account was changed."
+            "nothing_done": "No account was changed.",
+            "team_required": "Choose a team.",
+            "team_done_one": "{count} user joined {team}.",
+            "team_done_many": "{count} users joined {team}."
         },
         "teams": {
             "title": "Teams · {count}",
